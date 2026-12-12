@@ -23,8 +23,8 @@ object Lines {
     const val APP = "Jojo English"
     const val STORY_PLACE = "Story Time"
     const val TALK_PLACE = "Let's Talk"
-    const val CHAT_PLACE = "Chat Time"
-    val places = listOf(APP, STORY_PLACE, TALK_PLACE, CHAT_PLACE)
+    const val REVIEW_PLACE = "Review Time"
+    val places = listOf(APP, STORY_PLACE, TALK_PLACE, REVIEW_PLACE)
     fun welcomeTo(place: String) = "Welcome to $place, Jojo!"
     const val I_AM_MIMI = "I'm Mimi, your English teacher."
 
@@ -34,7 +34,6 @@ object Lines {
     const val ASK_TIME = "How long shall we learn today?"
     const val NOT_TODAY = "Not today. Please choose a shorter time."
     const val GREET = "Hello!"
-    const val CHAT = "Let's have a chat!"
     const val STICKERS = "Your stickers!"
     const val MAP_END = "You reached the end! Amazing! A new maze is waiting."
     const val MAP_STEP = "One step forward! Well done."
@@ -42,6 +41,11 @@ object Lines {
     fun name(of: String) = "$of!"
     fun readFor(title: String) = "Keep walking to get the $title sticker."
     fun nextStep(title: String) = "Next is $title. Tap the green arrow!"
+
+    // --- review ---
+    const val REVIEW = "Look what you learned! Tap one to hear it."
+    const val REVIEW_EMPTY = "Finish your first step, then we can review it!"
+    const val REVIEW_DONE = "Great remembering! I'm so proud of you."
 
     // --- lessons ---
     const val REMEMBER = "First, do you remember these?"

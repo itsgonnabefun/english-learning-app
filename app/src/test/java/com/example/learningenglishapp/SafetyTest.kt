@@ -1,7 +1,5 @@
 package com.example.learningenglishapp
 
-import com.example.learningenglishapp.content.Chats
-import com.example.learningenglishapp.content.Intent
 import com.example.learningenglishapp.content.Lines
 import com.example.learningenglishapp.content.Script
 import com.example.learningenglishapp.content.Talks
@@ -9,7 +7,6 @@ import com.example.learningenglishapp.content.Words
 import com.example.learningenglishapp.learn.Privacy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -91,50 +88,6 @@ class VoiceScriptTest {
         Talks.all.flatMap { it.levels.flatten() }.forEach {
             assertTrue(it.targets.first(), it.targets.first() in Script.english)
         }
-    }
-}
-
-class ChatTest {
-    @Test fun sayingAReplyPicksThatReply() {
-        Chats.exchanges.forEach { exchange ->
-            exchange.replies.forEach { assertEquals(it, exchange.match(listOf(it.say))) }
-        }
-    }
-
-    @Test fun aChildCanAskForHelpOrAskBack() {
-        assertTrue(Intent.HELP.saidIn(listOf("I don't know")))
-        assertTrue(Intent.ASK_BACK.saidIn(listOf("I'm good and you")))
-        assertTrue(Intent.ASK_BACK.saidIn(listOf("what about you")))
-        assertTrue(Intent.AGAIN.saidIn(listOf("what")))
-        assertFalse(Intent.BYE.saidIn(listOf("I like blue")))
-    }
-
-    @Test fun herOwnSentencesAreAnswersNotCommands() {
-        assertFalse(Intent.HELP.saidIn(listOf("I want to help my mom")))
-        assertFalse(Intent.BYE.saidIn(listOf("the bus can stop at my house")))
-        assertFalse(Intent.AGAIN.saidIn(listOf("I know what I want to draw")))
-        assertTrue(Intent.HELP.saidIn(listOf("um I don't know")))
-        assertTrue(Intent.BYE.saidIn(listOf("bye bye Mimi")))
-    }
-
-    @Test fun aWordOrTwoIsNotYetASentence() {
-        assertTrue(Chats.isShort(listOf("milk")))
-        assertTrue(Chats.isShort(listOf("a hug")))
-        assertFalse(Chats.isShort(listOf("I like trains")))
-        assertFalse(Chats.isShort(listOf("I'm hungry")))
-    }
-
-    @Test fun oneWordAnswersAreRecast() {
-        val milk = Chats.byId("today").exchanges[1].replies[1]
-        assertTrue(milk.saidInFull(listOf("I had milk")))
-        assertFalse(milk.saidInFull(listOf("milk")))
-    }
-
-    @Test fun oneWordIsEnoughAndNoiseIsIgnored() {
-        val breakfast = Chats.byId("today").exchanges[1]
-        assertEquals("I had milk.", breakfast.match(listOf("milk"))?.say)
-        assertNull(breakfast.match(listOf("purple elephant")))
-        assertNull(breakfast.match(emptyList()))
     }
 }
 

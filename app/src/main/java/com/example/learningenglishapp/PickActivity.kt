@@ -1,8 +1,6 @@
 package com.example.learningenglishapp
 
-import com.example.learningenglishapp.content.Chats
 import com.example.learningenglishapp.content.Lines
-import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.view.View
@@ -10,17 +8,14 @@ import android.widget.ScrollView
 import com.example.learningenglishapp.content.Stories
 import com.example.learningenglishapp.ui.*
 
-/** Extras beside the journey: choose a chat, or admire the stickers. */
+/** The stickers she has earned. */
 class PickActivity : BaseActivity() {
-    private val mode get() = intent.getStringExtra(MODE) ?: "stickers"
     private var greeted = false
 
     override val countsAsLearning = false
 
     override fun onResume() {
         super.onResume()
-        // After a long session, go home where the resting screen is.
-        if (mode != "stickers" && (progress.timeIsUp || app.sessionOver)) return finish()
         build()
         if (!greeted) {
             greeted = true
@@ -34,10 +29,7 @@ class PickActivity : BaseActivity() {
     }
 
     private fun build() {
-        val (title, cards) = when (mode) {
-            "chat" -> "Chat with Mimi" to chatCards()
-            else -> "My Stickers" to stickerCards()
-        }
+        val cards = stickerCards()
         val grid = column()
         val columns = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 3 else 2
         cards.chunked(columns).forEach { group ->
@@ -48,7 +40,7 @@ class PickActivity : BaseActivity() {
         }
         val bar = row(
             roundButton(R.drawable.img_house, "Home", size = 80) { finish() },
-            label(title, 48).size(0, WRAP, 1f),
+            label("My Stickers", 48).size(0, WRAP, 1f),
             View(this).size(u(100), 1),
         )
         val scroll = ScrollView(this).apply {
@@ -60,19 +52,6 @@ class PickActivity : BaseActivity() {
                 setPadding(u(12), u(8), u(12), 0)
             }
         )
-    }
-
-    private fun chatCards(): List<View> = Chats.all.map { chat ->
-        column(
-            picture(chat.icon, chat.title).size(MATCH, 0, 1f),
-            label(chat.title, 32).size(MATCH, WRAP),
-        ).apply {
-            setPadding(u(18), u(18), u(18), u(10))
-            tappable(Color.parseColor(chat.color), 36) {
-                sounds.pop()
-                startActivity(Intent(context, ChatActivity::class.java).putExtra(ChatActivity.CHAT, chat.id))
-            }
-        }
     }
 
     private fun stickerCards(): List<View> {
@@ -97,7 +76,6 @@ class PickActivity : BaseActivity() {
     }
 
     companion object {
-        const val MODE = "mode"
         const val GREETING = "greeting"
     }
 }

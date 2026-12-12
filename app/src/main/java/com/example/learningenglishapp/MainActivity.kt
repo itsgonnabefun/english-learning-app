@@ -141,17 +141,18 @@ class MainActivity : BaseActivity() {
                 extra("Talk", R.drawable.img_bunny, Palette.pink) {
                     Intent(this, TeacherActivity::class.java)
                 },
-                extra("Chat", R.drawable.img_talk, Palette.lilac) { pick("chat", Lines.CHAT) },
+                extra("Review", R.drawable.img_books, Palette.lilac) {
+                    Intent(this, ReviewActivity::class.java)
+                },
                 go,
                 extra("Stickers", R.drawable.img_trophy, Palette.yellow) {
-                    pick("stickers", Lines.STICKERS)
+                    pick(Lines.STICKERS)
                 },
             ).size(MATCH, WRAP),
         ).apply { setBackgroundColor(Color.parseColor(theme.color)) }
     }
 
-    private fun pick(mode: String, spoken: String) = Intent(this, PickActivity::class.java)
-        .putExtra(PickActivity.MODE, mode)
+    private fun pick(spoken: String) = Intent(this, PickActivity::class.java)
         .putExtra(PickActivity.GREETING, spoken)
 
     private fun extra(title: String, image: Int, color: Int, open: () -> Intent): View =

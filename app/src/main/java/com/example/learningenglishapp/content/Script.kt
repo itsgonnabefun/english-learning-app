@@ -6,7 +6,6 @@ import com.example.learningenglishapp.teacher.Topics as TeacherTopics
 /** The complete list of sentences the voice is allowed to speak. */
 object Script {
     private val talkTurns get() = Talks.all.flatMap { it.levels.flatten() }
-    private val exchanges get() = Chats.exchanges
     private val onboarding get() = with(Lines) { welcome + chooseFriend + chooseMap + journey }
 
     val english: Set<String> by lazy {
@@ -15,7 +14,7 @@ object Script {
                 onboarding.forEach { add(it.first) }
                 addAll(
                     listOf(
-                        I_AM_MIMI, REST, BREAK, ASK_TIME, NOT_TODAY, GREET, CHAT, STICKERS,
+                        I_AM_MIMI, REST, BREAK, ASK_TIME, NOT_TODAY, GREET, STICKERS, REVIEW, REVIEW_EMPTY, REVIEW_DONE,
                         MAP_END, MAP_STEP, REMEMBER, LISTEN_AND_TAP, CHAT_HELLO, DRAG, REWARD,
                         TRY_SAYING, WHOLE_SENTENCE, GOOD_TALKING, NICE_TRY, YES, 
                         VOICE_SAMPLE,
@@ -52,11 +51,6 @@ object Script {
                 it.usage?.let { usage -> addAll(listOf(usage.meaning, usage.daily)) }
             }
             Foods.facts.values.forEach { addAll(listOf(it.meaning, it.daily)) }
-            Chats.phrases.forEach { add(it.first) }
-            exchanges.forEach { exchange ->
-                addAll(listOf(exchange.ask, exchange.mine, exchange.frame.first))
-                exchange.replies.forEach { addAll(listOf(it.say, it.answer)) }
-            }
         }
     }
 
@@ -77,16 +71,11 @@ object Script {
                 it.usage?.let { usage -> addAll(listOf(usage.meaningZh, usage.dailyZh)) }
             }
             Foods.facts.values.forEach { addAll(listOf(it.meaningZh, it.dailyZh)) }
-            Chats.phrases.forEach { add(it.second) }
             // The speaking teacher's fixed lines, so they are recorded too.
             TeacherTopics.all.forEach { topic -> topic.levels.flatten().forEach { add(it.zh) } }
             add(OfflineTeacher.GOODBYE_ZH)
             add(OfflineTeacher.IN_ENGLISH_ZH)
             addAll(listOf(OfflineTeacher.QUIET_ZH, OfflineTeacher.TRY_AGAIN_ZH, OfflineTeacher.REPEAT_ZH))
-            exchanges.forEach { exchange ->
-                addAll(listOf(exchange.askZh, exchange.mineZh, exchange.frame.second))
-                exchange.replies.forEach { addAll(listOf(it.zh, it.answerZh)) }
-            }
         }
     }
 

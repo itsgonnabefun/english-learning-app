@@ -35,9 +35,10 @@ class IntroStep(
 class RewardStep(
     screen: BaseActivity,
     image: Int,
+    private val message: String = Lines.REWARD,
     private val onEarned: () -> Unit,
 ) : Step(screen) {
-    private val picture = screen.picture(image, "Your new sticker")
+    private val picture = screen.picture(image, "Your reward")
     private var earned = false
 
     override val background = Palette.yellow
@@ -59,6 +60,6 @@ class RewardStep(
             picture.bounce()
             screen.celebrate()
         }
-        screen.voice.say(Lines.REWARD)
+        screen.voice.say(message)
     }
 }
