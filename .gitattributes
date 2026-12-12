@@ -1,0 +1,9 @@
+* text=auto eol=lf
+
+# Scripts need fixed line endings to run on their platform
+gradlew text eol=lf
+*.bat   text eol=crlf
+
+*.jar   binary
+*.webp  binary
+*.png   binary

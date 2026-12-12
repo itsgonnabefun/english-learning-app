@@ -1,0 +1,42 @@
+# Gradle and Kotlin
+.gradle/
+.kotlin/
+/build/
+*.hprof
+
+# Android build output
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Machine-specific settings (SDK path)
+local.properties
+
+# Signing keys and secrets: never commit
+*.jks
+*.keystore
+keystore.properties
+
+# Android Studio / IntelliJ: per-user and generated files.
+# Shared settings (code style, compiler, Gradle) stay tracked.
+*.iml
+/.idea/caches/
+/.idea/libraries/
+/.idea/modules/
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/shelf/
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/deploymentTargetDropDown.xml
+/.idea/deviceManager.xml
+/.idea/vcs.xml
+
+# OS files
+.DS_Store
+Thumbs.db
