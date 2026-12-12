@@ -6,6 +6,7 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -67,7 +68,25 @@ fun Context.shape(color: Int, radius: Int = 32): GradientDrawable = GradientDraw
     cornerRadius = u(radius).toFloat()
 }
 
-fun Context.picture(image: Int, description: String? = null): ImageView = ImageView(this).apply {
+/**
+ * A picture that is never drawn larger than [LARGEST_PICTURE], however much room
+ * its layout gives it, such as on a tall screen held upright.
+ */
+@SuppressLint("ViewConstructor")
+private class PictureView(context: Context) : ImageView(context) {
+    override fun onDraw(canvas: Canvas) {
+        val side = minOf(width - paddingLeft - paddingRight, height - paddingTop - paddingBottom)
+        val shrink = if (side > 0) minOf(1f, context.u(LARGEST_PICTURE) / side.toFloat()) else 1f
+        canvas.save()
+        canvas.scale(shrink, shrink, width / 2f, height / 2f)
+        super.onDraw(canvas)
+        canvas.restore()
+    }
+}
+
+private const val LARGEST_PICTURE = 300
+
+fun Context.picture(image: Int, description: String? = null): ImageView = PictureView(this).apply {
     setImageResource(image)
     scaleType = ImageView.ScaleType.FIT_CENTER
     contentDescription = description
