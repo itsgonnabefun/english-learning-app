@@ -12,8 +12,9 @@ import com.example.learningenglishapp.ui.*
 
 /**
  * One speaking turn. The big words are exactly what she should say. Once she
- * says a new word, the teacher uses it in a sentence and explains it. She is
- * never told she is wrong, and never gets stuck: after two tries we move on.
+ * gets it right, the teacher explains the vocabulary in Mandarin, and for a
+ * new word also uses it in a sentence.
+ * She is never told she is wrong, and never gets stuck: after two tries we move on.
  *
  * @param onResult true if she managed to say it
  */
@@ -159,7 +160,7 @@ class SpeakStep(
         onResult(success)
         status.text = ""
         iSaidIt.visibility = View.GONE
-        val teach = success && turn.usage != null
+        val teach = success && (turn.usage != null || screen.progress.chineseHelp && turn.explainZh != null)
         praise.forEachIndexed { i, line ->
             val after: (() -> Unit)? = if (i < praise.lastIndex) null else ({
                 if (teach) teachWord() else later(600) { done() }
@@ -169,31 +170,40 @@ class SpeakStep(
         }
     }
 
-    /** The word in a sentence, what it means, and when people use it. */
+    /**
+     * The vocabulary in Mandarin first, while she still remembers saying it.
+     * A new word then gets its sentence, its meaning and when people use it.
+     */
     private fun teachWord() {
-        val usage = turn.usage ?: return done()
-        explaining = true
+        val usage = turn.usage
         val chinese = screen.progress.chineseHelp
+        val explanation = turn.explainZh.takeIf { chinese }
+        if (usage == null && explanation == null) return done()
+        explaining = true
         val keywords = listOf(model)
-        val (meaningEn, meaningZh, dailyEn, dailyZh) = meaningLines
-        question.text = "Great! Here is how we use it."
+        val (meaningZh, meaningEn, dailyEn, dailyZh) = meaningLines
+        question.text = "Great! Here is what it means."
         cue.text = model
         words.text = withKeywords(turn.example, keywords)
         words.bounce()
         wordsZh.text = turn.exampleZh
         meaning.visibility = View.VISIBLE
-        meaningEn.text = withKeywords(usage.meaning, keywords)
-        meaningZh.text = usage.meaningZh
-        dailyEn.text = withKeywords(usage.daily, keywords)
-        dailyZh.text = usage.dailyZh
+        meaningZh.text = explanation.orEmpty()
+        meaningEn.text = withKeywords(usage?.meaning.orEmpty(), keywords)
+        dailyEn.text = withKeywords(usage?.daily.orEmpty(), keywords)
+        dailyZh.text = usage?.dailyZh.orEmpty()
+        meaningLines.forEach { it.visibility = if (it.text.isEmpty()) View.GONE else View.VISIBLE }
 
+        val next = { later(2000) { done() } }
+        if (explanation != null) {
+            screen.sayAlong(meaningZh, explanation, chinese = true, onDone = if (usage == null) next else null)
+        }
+        if (usage == null) return
         screen.sayAlong(words, turn.example, keywords = keywords)
         if (chinese) screen.sayAlong(wordsZh, turn.exampleZh, chinese = true)
         screen.sayAlong(meaningEn, usage.meaning, keywords = keywords)
-        if (chinese) screen.sayAlong(meaningZh, usage.meaningZh, chinese = true)
         screen.sayAlong(dailyEn, usage.daily, keywords = keywords) {
-            if (chinese) screen.sayAlong(dailyZh, usage.dailyZh, chinese = true) { later(2000) { done() } }
-            else later(2000) { done() }
+            if (chinese) screen.sayAlong(dailyZh, usage.dailyZh, chinese = true) { next() } else next()
         }
     }
 }

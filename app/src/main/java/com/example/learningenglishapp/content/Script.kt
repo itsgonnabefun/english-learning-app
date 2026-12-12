@@ -68,6 +68,7 @@ object Script {
             Stories.all.forEach { story -> story.pages.forEach { add(it.zh) } }
             talkTurns.forEach {
                 addAll(listOf(it.askZh, it.exampleZh))
+                it.vocabZh?.let(::add)
                 it.usage?.let { usage -> addAll(listOf(usage.meaningZh, usage.dailyZh)) }
             }
             Chats.phrases.forEach { add(it.second) }
