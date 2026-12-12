@@ -19,6 +19,8 @@ local.properties
 # Signing keys and secrets: never commit
 *.jks
 *.keystore
+# The debug key is shared on purpose so every machine signs debug builds alike
+!/app/debug.keystore
 keystore.properties
 
 # Android Studio / IntelliJ: per-user and generated files.
