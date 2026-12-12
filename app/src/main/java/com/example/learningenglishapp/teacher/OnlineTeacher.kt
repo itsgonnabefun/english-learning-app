@@ -50,6 +50,10 @@ class OnlineTeacher(
             return reply(local("Great talking today! See you next time!", done = true))
         }
         if (Coach.wantsAgain(heard) && last != null) return reply(last!!)
+        if (heard == UNCLEAR) {
+            val again = local("I didn't understand. Can you say it in English?")
+            return reply(again.copy(explain = true, zhFirst = SafeText.check(OfflineTeacher.IN_ENGLISH_ZH)))
+        }
         val askedName = history.lastOrNull { it.first == TEACHER }?.second?.contains("your name", true) == true
         stats.answered(SpeechJudge.tokens(heard.first()), topic)
         ask(PersonalInfo.withoutName(heard.first(), askedName), heard.drop(1).take(3), reply)

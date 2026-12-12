@@ -82,6 +82,34 @@ class TeacherRulesTest {
         assertTrue(teacher.say("I don't know").say.text.contains("You can say"))
     }
 
+    @Test fun nonsenseIsNotPraised() {
+        val teacher = teacher("animals")
+        teacher.begin()
+        val first = teacher.say("she want share the", "washer do")
+        assertTrue(first.say.text, first.say.text.startsWith("Hmm, I didn't understand."))
+        assertNotNull(first.zhFirst)
+        assertEquals(0, first.step)
+        assertTrue(teacher.say("woe shall knee").say.text.contains("You can say: My favorite animal is the panda."))
+        assertEquals(0, teacher.stats.answers)
+    }
+
+    @Test fun speechWithNoWordsAsksForEnglish() {
+        val teacher = teacher()
+        teacher.begin()
+        assertTrue(teacher.say("").say.text.startsWith("Hmm, I didn't understand."))
+    }
+
+    @Test fun realAnswersStillCount() {
+        Topics.all.forEach { topic ->
+            topic.levels.flatten().forEach {
+                assertTrue(it.ask, it.example.isNotBlank())
+                assertTrue("${it.ask} -> ${it.example}", Sense.makesSense(listOf(it.example), it, topic))
+                val whole = Coach.sentence(it.frame, it.example)
+                assertTrue(whole, Sense.makesSense(listOf(whole), it, topic))
+            }
+        }
+    }
+
     @Test fun silenceNeverLeavesHerStuck() {
         val teacher = teacher()
         var turn = teacher.begin()

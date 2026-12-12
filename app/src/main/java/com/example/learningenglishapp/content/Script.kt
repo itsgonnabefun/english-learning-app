@@ -81,6 +81,7 @@ object Script {
             // The speaking teacher's fixed lines, so they are recorded too.
             TeacherTopics.all.forEach { topic -> topic.levels.flatten().forEach { add(it.zh) } }
             add(OfflineTeacher.GOODBYE_ZH)
+            add(OfflineTeacher.IN_ENGLISH_ZH)
             exchanges.forEach { exchange ->
                 addAll(listOf(exchange.askZh, exchange.mineZh, exchange.frame.second))
                 exchange.replies.forEach { addAll(listOf(it.zh, it.answerZh)) }

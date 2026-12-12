@@ -9,6 +9,7 @@ package com.example.learningenglishapp.teacher
  * @param done the lesson is over after this
  * @param wait she has been quiet for a while: let her tap the microphone when ready
  * @param step how far through the lesson, out of [of]
+ * @param zhFirst Mandarin to say before [zh], e.g. "say it in English"
  */
 data class TeacherTurn(
     val say: SafeText,
@@ -18,6 +19,7 @@ data class TeacherTurn(
     val wait: Boolean = false,
     val step: Int = 0,
     val of: Int = 1,
+    val zhFirst: SafeText? = null,
 )
 
 /** Where the teacher's next words come from. Swap this to change the AI. */
@@ -30,7 +32,7 @@ interface Teacher {
 
     fun start(reply: (TeacherTurn) -> Unit)
 
-    /** [heard] are the recogniser's guesses, empty for silence. */
+    /** [heard] are the recogniser's guesses: empty for silence, [UNCLEAR] for speech with no words in it. */
     fun hear(heard: List<String>, reply: (TeacherTurn) -> Unit)
 
     /** She could not be heard and tapped "I said it", or wants to move on. */
@@ -39,6 +41,9 @@ interface Teacher {
     /** Forget a reply that is still on its way. */
     fun cancel() {}
 }
+
+/** She said something, but no English words could be made of it. */
+val UNCLEAR = listOf("")
 
 /** Counts from one lesson. Only words and sentence patterns the lesson itself contains. */
 class LessonStats {

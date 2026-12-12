@@ -24,6 +24,9 @@ abstract class ListeningStep(screen: BaseActivity, private val listener: Listene
 
     protected abstract fun onHeard(guesses: List<String>)
 
+    /** She spoke, but no words came out of it. Most steps treat that as silence. */
+    protected open fun onUnclear() = onHeard(emptyList())
+
     /** Lets a step react before she has finished, when the answer is already clear. */
     protected open fun isEnough(guesses: List<String>) = false
 
@@ -77,6 +80,13 @@ abstract class ListeningStep(screen: BaseActivity, private val listener: Listene
                 mic.listening = false
                 status.text = ""
                 this@ListeningStep.onHeard(guesses)
+            }
+
+            override fun onUnclear() {
+                open = false
+                mic.listening = false
+                status.text = ""
+                this@ListeningStep.onUnclear()
             }
 
             override fun onUnavailable() {

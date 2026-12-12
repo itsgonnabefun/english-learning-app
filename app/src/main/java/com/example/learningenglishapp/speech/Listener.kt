@@ -38,6 +38,9 @@ class Listener(private val context: Context, private val progress: Progress) {
         /** Empty when she said nothing we could make out. */
         fun onHeard(guesses: List<String>)
 
+        /** Someone spoke, but no English words could be made of it. */
+        fun onUnclear() = onHeard(emptyList())
+
         /** Listening is not possible or not allowed here. */
         fun onUnavailable()
     }
@@ -47,6 +50,7 @@ class Listener(private val context: Context, private val progress: Progress) {
     private var callback: Callback? = null
     private val timeout = Runnable { deliver(heardSoFar) }
     private var heardSoFar = emptyList<String>()
+    private var spoke = false
 
     /** Stops waiting for the recogniser to make up its mind. */
     private val settle = Runnable { if (heardSoFar.isNotEmpty()) deliver(heardSoFar) }
@@ -120,7 +124,9 @@ class Listener(private val context: Context, private val progress: Progress) {
                 }
             }
 
-            override fun onBeginningOfSpeech() {}
+            override fun onBeginningOfSpeech() {
+                if (current) spoke = true
+            }
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {
                 if (!current) return
@@ -140,8 +146,9 @@ class Listener(private val context: Context, private val progress: Progress) {
         val target = callback ?: return
         if (guesses.isNotEmpty()) failures = 0
         Log.i(TAG, "heard ${guesses.size} guess(es)")
+        val unclear = guesses.isEmpty() && spoke
         stop()
-        target.onHeard(guesses)
+        if (unclear) target.onUnclear() else target.onHeard(guesses)
     }
 
     private fun unavailable() {
@@ -156,6 +163,7 @@ class Listener(private val context: Context, private val progress: Progress) {
         main.removeCallbacks(settle)
         heardSoFar = emptyList()
         callback = null
+        spoke = false
         recognizer?.let {
             recognizer = null
             runCatching { it.cancel() }

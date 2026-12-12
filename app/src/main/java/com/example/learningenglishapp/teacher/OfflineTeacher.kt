@@ -26,6 +26,7 @@ class OfflineTeacher(
     private var wrong = 0
     private var praised = 0
     private var corrected = false
+    private var unclear = 0
     private var finished = false
 
     override fun start(reply: (TeacherTurn) -> Unit) =
@@ -47,8 +48,23 @@ class OfflineTeacher(
         if (Coach.wantsHelp(heard)) return help()
         if (Coach.wantsAgain(heard)) return turn(repeating?.let { "Listen: $it" } ?: question.ask)
         val target = repeating
-        return if (target != null) echo(heard, target) else answer(heard)
+        if (target != null) return echo(heard, target)
+        return if (Sense.makesSense(heard, question, topic)) answer(heard) else notUnderstood()
     }
+
+    /** Never praise what made no sense: ask for English, then give her the words. */
+    private fun notUnderstood(): TeacherTurn {
+        if (++unclear == 1) {
+            return inEnglish("Hmm, I didn't understand. Let's try in English. ${question.ask}", question.zh)
+        }
+        val example = example()
+        repeating = example
+        tries = 0
+        return inEnglish("That's okay! You can say: $example Can you try?", question.zh)
+    }
+
+    private fun inEnglish(say: String, zh: String?) =
+        turn(say, explain = true).copy(zhFirst = SafeText.check(IN_ENGLISH_ZH), zh = zh?.let(SafeText::check))
 
     private fun silence(): TeacherTurn = when (++silences) {
         1 -> turn(repeating?.let { "Take your time. Say: $it" } ?: "Take your time. ${question.ask}")
@@ -66,7 +82,7 @@ class OfflineTeacher(
     }
 
     /** A sentence to offer when she has no idea of her own. */
-    private fun example() = Coach.sentence(question.frame, question.expected?.first() ?: topic.words.first())
+    private fun example() = Coach.sentence(question.frame, question.example)
 
     private fun answer(heard: List<String>): TeacherTurn {
         val best = heard.first()
@@ -119,12 +135,17 @@ class OfflineTeacher(
             stats.answered(SpeechJudge.tokens(heard.first()), topic)
             return moveOn("Amazing! You did it!")
         }
-        if (++tries == 1) return turn("Good try! Listen again: $target")
+        if (++tries == 1) {
+            // Nothing like the sentence and nothing that makes sense: probably not English.
+            return if (Sense.makesSense(heard, question, topic)) turn("Good try! Listen again: $target")
+            else inEnglish("I didn't understand. Say it in English: $target", null)
+        }
         return moveOn("Nice try!")
     }
 
     private fun moveOn(praise: String): TeacherTurn {
         repeating = null
+        unclear = 0
         tries = 0
         stuck = 0
         wrong = 0
@@ -155,6 +176,7 @@ class OfflineTeacher(
         TeacherTurn(SafeText.orPraise(say), SafeText.check(question.zh), explain, step = index, of = questions.size)
 
     companion object {
+        const val IN_ENGLISH_ZH = "要用英文說喔！試試看。"
         const val GOODBYE_ZH = "今天說得很棒！下次再一起聊天。"
 
         private val PRAISE = listOf("Great!", "Wonderful!", "I like that!", "Super!", "Nice talking!")

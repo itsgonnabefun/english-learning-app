@@ -8,6 +8,7 @@ import com.example.learningenglishapp.speech.Listener
 import com.example.learningenglishapp.teacher.Teacher
 import com.example.learningenglishapp.teacher.TeacherTurn
 import com.example.learningenglishapp.teacher.Topic
+import com.example.learningenglishapp.teacher.UNCLEAR
 import com.example.learningenglishapp.ui.*
 
 /** A spoken lesson with the teacher: she talks, the child answers, turn by turn. */
@@ -94,13 +95,19 @@ class TeacherStep(
         status.text = "Mimi is talking…"
         chinese.visibility = View.GONE
         iSaidIt.visibility = View.GONE
-        val explain = now.explain && now.zh != null && screen.progress.chineseHelp
+        val explain = now.explain && (now.zh ?: now.zhFirst) != null && screen.progress.chineseHelp
         screen.voice.sayTeacher(
             now.say,
             onWord = highlighter(subtitle, now.say.text),
             onDone = if (explain) null else ({ after(now) }),
         )
-        if (explain) sayChinese(now) { after(now) }
+        if (!explain) return
+        if (now.zh == null) {
+            screen.voice.sayTeacher(now.zhFirst!!, chinese = true, onDone = { after(now) })
+        } else {
+            now.zhFirst?.let { screen.voice.sayTeacher(it, chinese = true) }
+            sayChinese(now) { after(now) }
+        }
     }
 
     private fun after(now: TeacherTurn) {
@@ -131,6 +138,8 @@ class TeacherStep(
         face.scaleY = 1f
         if (listening) breathing = face.pulse() else face.bounce()
     }
+
+    override fun onUnclear() = onHeard(UNCLEAR)
 
     override fun onHeard(guesses: List<String>) {
         animate(listening = false)
