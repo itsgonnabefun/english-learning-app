@@ -39,7 +39,8 @@ object Lines {
     const val MAP_STEP = "One step forward! Well done."
     fun startTime(minutes: Int) = "$minutes minutes. Let's go!"
     fun name(of: String) = "$of!"
-    fun readFor(title: String) = "Keep walking to get the $title sticker."
+    const val LOCKED_STICKER = "Finish a task to get this sticker."
+    const val TROPHY = "Wow! You won a trophy!"
     fun nextStep(title: String) = "Next is $title. Tap the green arrow!"
 
     // --- review ---

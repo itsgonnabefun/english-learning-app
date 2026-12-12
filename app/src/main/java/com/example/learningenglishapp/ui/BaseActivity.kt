@@ -64,6 +64,13 @@ abstract class BaseActivity : AppCompatActivity() {
         if (big) sounds.tada() else sounds.ding()
     }
 
+    /** The milestone party: the trophy spins in and confetti keeps falling. */
+    fun celebrateTrophy(trophy: View) {
+        trophy.spinIn()
+        celebrate(big = true)
+        for (i in 1..3) trophy.postDelayed({ if (trophy.isAttachedToWindow) celebrate(big = true) }, i * 900L)
+    }
+
     /** Whether time in this screen counts toward the daily limit. */
     protected open val countsAsLearning = true
 

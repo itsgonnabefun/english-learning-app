@@ -34,7 +34,7 @@ class LessonActivity : StepsActivity() {
             if (more) add(DragMatchStep(this@LessonActivity, words.shuffled().take(3)))
             if (more) add(BuildWordStep(this@LessonActivity, story.spell.map { Words[it] }))
             words.shuffled().take(if (more) 3 else 2).forEach { add(sayIt(it, story.color)) }
-            add(RewardStep(this@LessonActivity, story.sticker) {
+            add(RewardStep(this@LessonActivity) {
                 progress.finishStory(story.id)
                 progress.journeySteps++
             })

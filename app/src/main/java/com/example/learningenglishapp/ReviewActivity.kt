@@ -36,7 +36,7 @@ class ReviewActivity : StepsActivity() {
             if (long && spell.isNotEmpty()) add(BuildWordStep(this@ReviewActivity, spell))
             weakest.take(2).forEach { add(sayWord(it)) }
             said.forEach { add(SpeakStep(this@ReviewActivity, it, listener, Color.parseColor("#E0F0FF")) { }) }
-            add(RewardStep(this@ReviewActivity, R.drawable.img_books, Lines.REVIEW_DONE) { progress.stars += 3 })
+            add(RewardStep(this@ReviewActivity, Lines.REVIEW_DONE) { progress.stars += 3 })
         }
     }
 

@@ -5,7 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.view.View
 import android.widget.ScrollView
-import com.example.learningenglishapp.content.Stories
+import com.example.learningenglishapp.content.Stickers
 import com.example.learningenglishapp.ui.*
 
 /** The stickers she has earned. */
@@ -29,46 +29,52 @@ class PickActivity : BaseActivity() {
     }
 
     private fun build() {
-        val cards = stickerCards()
+        val earned = progress.stickers
         val grid = column()
-        val columns = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 3 else 2
-        cards.chunked(columns).forEach { group ->
+        (1..Stickers.places(earned)).chunked(Stickers.PER_ROW).forEach { group ->
             val line = row()
-            group.forEach { line.addView(it.size(0, u(330), 1f, u(12))) }
-            repeat(columns - group.size) { line.addView(View(this).size(0, 1, 1f, u(12))) }
+            group.forEach { line.addView(place(it, earned).size(0, u(112), 1f, u(6))) }
             grid.addView(line.size(MATCH, WRAP))
         }
+        val toGo = Stickers.PER_ROW - earned % Stickers.PER_ROW
         val bar = row(
             roundButton(R.drawable.img_house, "Home", size = 80) { finish() },
-            label("My Stickers", 48).size(0, WRAP, 1f),
+            label("My Stickers", 44).size(0, WRAP, 1f),
             View(this).size(u(100), 1),
         )
-        val scroll = ScrollView(this).apply {
-            clipToPadding = false
-            addView(grid)
-        }
+        val scroll = ScrollView(this).apply { addView(grid) }
         show(
-            column(bar.size(MATCH, WRAP), scroll.size(MATCH, 0, 1f)).apply {
-                setPadding(u(12), u(8), u(12), 0)
-            }
+            column(
+                bar.size(MATCH, WRAP),
+                label("$toGo more for a trophy!", 28, Palette.purple).size(MATCH, WRAP, margin = u(8)),
+                scroll.size(MATCH, 0, 1f),
+            ).apply { setPadding(u(12), u(8), u(12), u(8)) }
         )
     }
 
-    private fun stickerCards(): List<View> {
-        val finished = progress.finishedStories()
-        return Stories.all.map { story ->
-            val earned = story.id in finished
-            val image = picture(if (earned) story.sticker else R.drawable.img_lock, story.title)
-            if (!earned) image.alpha = 0.4f
-            frame(image, padding = 40).apply {
-                tappable(if (earned) Color.parseColor(story.color) else Color.WHITE, 36) {
-                    voice.stop()
-                    if (earned) {
+    /** Sticker [number]: hers if she has earned it, otherwise a place waiting for it. */
+    private fun place(number: Int, earned: Int): View {
+        val mine = number <= earned
+        val trophy = Stickers.isTrophy(number)
+        // A waiting trophy shows faintly, so she can see what she is heading for.
+        val image = picture(
+            if (mine || trophy) Stickers.icon(number) else R.drawable.img_lock,
+            if (trophy) "Trophy $number" else "Sticker $number",
+        )
+        if (!mine) image.alpha = if (trophy) 0.25f else 0.2f
+        return frame(image, padding = 12).apply {
+            val color = if (mine && trophy) Color.parseColor("#FFE08A") else Color.WHITE
+            tappable(color, 24) {
+                voice.stop()
+                when {
+                    !mine -> voice.say(Lines.LOCKED_STICKER)
+                    trophy -> {
+                        celebrateTrophy(image)
+                        voice.say(Lines.TROPHY)
+                    }
+                    else -> {
                         image.bounce()
                         celebrate()
-                        voice.say(story.title)
-                    } else {
-                        voice.say(Lines.readFor(story.title))
                     }
                 }
             }

@@ -40,6 +40,16 @@ class Progress(context: Context) {
 
     fun finishStory(id: String) = prefs.edit().putStringSet("stories", finishedStories() + id).apply()
 
+    /** One for every finished task. Lessons done before stickers were counted still count. */
+    val stickers: Int get() = prefs.getInt("stickers", journeySteps)
+
+    /** Returns the new sticker's number. */
+    fun earnSticker(): Int {
+        val number = stickers + 1
+        prefs.edit().putInt("stickers", number).apply()
+        return number
+    }
+
     // --- journey ---
     var buddyId: String?
         get() = prefs.getString("buddy", null)

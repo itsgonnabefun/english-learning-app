@@ -19,7 +19,7 @@ class TalkActivity : StepsActivity() {
             turns.forEach { turn ->
                 add(SpeakStep(this@TalkActivity, turn, listener, color) { })
             }
-            add(RewardStep(this@TalkActivity, topic.icon) { progress.journeySteps++ })
+            add(RewardStep(this@TalkActivity) { progress.journeySteps++ })
         }
     }
 

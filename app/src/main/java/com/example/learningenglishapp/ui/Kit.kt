@@ -178,6 +178,20 @@ fun View.bounce() {
     }
 }
 
+/** A trophy jumps in, spinning. */
+fun View.spinIn() {
+    ObjectAnimator.ofPropertyValuesHolder(
+        this,
+        PropertyValuesHolder.ofFloat(View.SCALE_X, 0f, 1f),
+        PropertyValuesHolder.ofFloat(View.SCALE_Y, 0f, 1f),
+        PropertyValuesHolder.ofFloat(View.ROTATION, -720f, 0f),
+    ).apply {
+        duration = 1400
+        interpolator = OvershootInterpolator(1.6f)
+        start()
+    }
+}
+
 /** A gentle "not that one" head shake. */
 fun View.wiggle() {
     ObjectAnimator.ofFloat(this, View.ROTATION, 0f, -7f, 7f, -5f, 5f, 0f).setDuration(500).start()

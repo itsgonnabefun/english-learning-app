@@ -13,7 +13,6 @@ data class Story(
     val id: String,
     val title: String,
     val cover: Int,
-    val sticker: Int,
     val color: String,
     val words: List<String>,
     val spell: List<String>,
@@ -24,7 +23,7 @@ data class Story(
 object Stories {
     val all: List<Story> = listOf(
         Story(
-            "farm", "Mimi's Farm Friends", R.drawable.img_cow, R.drawable.img_trophy, "#DDF4D2",
+            "farm", "Mimi's Farm Friends", R.drawable.img_cow, "#DDF4D2",
             words = listOf("cat", "dog", "duck", "cow", "pig"),
             spell = listOf("cat", "pig"),
             pages = listOf(
@@ -37,7 +36,7 @@ object Stories {
             ),
         ),
         Story(
-            "picnic", "The Yummy Picnic", R.drawable.img_basket, R.drawable.img_cake, "#FFE3E8",
+            "picnic", "The Yummy Picnic", R.drawable.img_basket, "#FFE3E8",
             words = listOf("apple", "banana", "strawberry", "bread", "milk"),
             spell = listOf("milk", "apple"),
             pages = listOf(
@@ -50,7 +49,7 @@ object Stories {
             ),
         ),
         Story(
-            "toys", "The Toy Box", R.drawable.img_bear, R.drawable.img_gift, "#E4E0FF",
+            "toys", "The Toy Box", R.drawable.img_bear, "#E4E0FF",
             words = listOf("ball", "car", "bear", "balloon", "kite"),
             spell = listOf("car", "ball"),
             pages = listOf(
@@ -63,7 +62,7 @@ object Stories {
             ),
         ),
         Story(
-            "outside", "A Day Outside", R.drawable.img_rainbow, R.drawable.img_flower, "#D8EEFF",
+            "outside", "A Day Outside", R.drawable.img_rainbow, "#D8EEFF",
             words = listOf("sun", "rain", "tree", "flower", "rainbow"),
             spell = listOf("sun", "tree"),
             pages = listOf(
@@ -76,7 +75,7 @@ object Stories {
             ),
         ),
         Story(
-            "night", "Good Night, Mimi", R.drawable.img_moon, R.drawable.img_sparkle, "#E0E6FF",
+            "night", "Good Night, Mimi", R.drawable.img_moon, "#E0E6FF",
             words = listOf("moon", "star", "bath", "book", "bed"),
             spell = listOf("bed", "star"),
             pages = listOf(

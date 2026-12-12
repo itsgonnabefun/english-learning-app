@@ -14,7 +14,7 @@ object Script {
                 onboarding.forEach { add(it.first) }
                 addAll(
                     listOf(
-                        I_AM_MIMI, REST, BREAK, ASK_TIME, NOT_TODAY, GREET, STICKERS, REVIEW, REVIEW_EMPTY, REVIEW_DONE,
+                        I_AM_MIMI, REST, BREAK, ASK_TIME, NOT_TODAY, GREET, STICKERS, LOCKED_STICKER, TROPHY, REVIEW, REVIEW_EMPTY, REVIEW_DONE,
                         MAP_END, MAP_STEP, REMEMBER, LISTEN_AND_TAP, CHAT_HELLO, DRAG, REWARD,
                         TRY_SAYING, WHOLE_SENTENCE, GOOD_TALKING, NICE_TRY, YES, 
                         VOICE_SAMPLE,
@@ -42,7 +42,6 @@ object Script {
                 }
                 Stories.all.forEach { story ->
                     add(story.title)
-                    add(readFor(story.title))
                     story.pages.forEach { add(it.text) }
                 }
             }

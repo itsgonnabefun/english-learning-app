@@ -1,6 +1,8 @@
 package com.example.learningenglishapp.steps
 
+import com.example.learningenglishapp.R
 import com.example.learningenglishapp.content.Lines
+import com.example.learningenglishapp.content.Stickers
 import android.view.View
 import com.example.learningenglishapp.ui.*
 
@@ -31,35 +33,40 @@ class IntroStep(
     }
 }
 
-/** The end of a session: confetti and a sticker. */
+/** The end of a task: confetti and the next sticker, or a trophy for every fifth. */
 class RewardStep(
     screen: BaseActivity,
-    image: Int,
     private val message: String = Lines.REWARD,
     private val onEarned: () -> Unit,
 ) : Step(screen) {
-    private val picture = screen.picture(image, "Your reward")
-    private var earned = false
+    private val picture = screen.picture(R.drawable.img_gift, "Your new sticker")
+    private val title = screen.label("You did it!", 64)
+    private var number = 0
 
     override val background = Palette.yellow
 
     override val view: View = screen.column(
-        screen.label("You did it!", 64).size(MATCH, WRAP, margin = screen.u(24)),
-        picture.size(MATCH, 0, 1f, screen.u(48)),
+        title.size(MATCH, WRAP, margin = screen.u(24)),
+        picture.size(MATCH, 0, 1f, screen.u(72)),
         screen.symbolButton("✓", "Finish", Palette.leaf, 150) { done() },
     ).apply { setPadding(0, 0, 0, screen.u(40)) }
 
     override fun start() {
-        if (!earned) {
-            earned = true
+        if (number == 0) {
+            number = screen.progress.earnSticker()
+            picture.setImageResource(Stickers.icon(number))
+            if (Stickers.isTrophy(number)) title.text = "$number stickers!"
             onEarned()
         }
-        screen.celebrate(big = true)
-        picture.bounce()
+        val trophy = Stickers.isTrophy(number)
+        if (trophy) screen.celebrateTrophy(picture) else {
+            screen.celebrate(big = true)
+            picture.bounce()
+        }
         picture.setOnClickListener {
             picture.bounce()
             screen.celebrate()
         }
-        screen.voice.say(message)
+        screen.voice.say(if (trophy) Lines.TROPHY else message)
     }
 }

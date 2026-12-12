@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.ScrollView
+import com.example.learningenglishapp.content.Lines
+import com.example.learningenglishapp.content.Stickers
 import com.example.learningenglishapp.learn.Privacy
 import com.example.learningenglishapp.speech.Listener
 import com.example.learningenglishapp.steps.TeacherStep
@@ -143,15 +145,26 @@ class TeacherActivity : BaseActivity() {
         lesson = null
         val stats = teacher.stats
         progress.recordTeacherLesson(topic.id, stats)
-        celebrate(big = true)
+        // A lesson she answered in is a finished task.
+        val number = if (stats.answers > 0) progress.earnSticker() else 0
+        val trophy = Stickers.isTrophy(number)
+        val reward = picture(if (number > 0) Stickers.icon(number) else R.drawable.img_party, "Your reward")
         val words = stats.vocabulary.joinToString("  ·  ")
         val body = column(
-            picture(R.drawable.img_party, "Party").size(MATCH, 0, 1f),
-            label("You did it!", 64),
+            reward.size(MATCH, 0, 1f, u(16)),
+            label(if (trophy) "$number stickers!" else "You did it!", 64),
             label("You talked about ${topic.title}.", 32),
             label(if (words.isEmpty()) "You were brave!" else words, 32, Palette.purple),
             symbolButton("✓", "Finish", Palette.leaf, 130) { chooseTopic(chosen) },
         )
         page("Great talking!", { chooseTopic(chosen) }, body)
+        if (trophy) {
+            celebrateTrophy(reward)
+            voice.say(Lines.TROPHY)
+        } else {
+            celebrate(big = true)
+            reward.bounce()
+            if (number > 0) voice.say(Lines.REWARD)
+        }
     }
 }
