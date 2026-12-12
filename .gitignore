@@ -42,3 +42,12 @@ keystore.properties
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local tools for making the Mandarin audio: large, downloaded, never committed
+/.venv/
+/models/
+/G2PWModel/
+__pycache__/
+
+# The Mandarin audio itself: make it again with tools/make_chinese_voice.py
+/app/src/main/assets/zh/

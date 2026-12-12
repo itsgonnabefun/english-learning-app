@@ -1,0 +1,5 @@
+The Mandarin audio clips in assets/zh were generated with PrimeTTS v2.1 (voice "Xinran"),
+https://huggingface.co/Luigi/PrimeTTS, licensed under the Apache License 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+
+The voice is synthetic (AI-generated), not a recording of a person.
