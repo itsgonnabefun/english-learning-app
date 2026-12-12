@@ -8,11 +8,13 @@ import com.example.learningenglishapp.ui.*
 class IntroStep(
     screen: BaseActivity,
     image: Int,
+    place: String,
     private val message: String,
     override val background: Int,
 ) : Step(screen) {
     private val picture = screen.picture(image)
-    private val hello = screen.label(Lines.HELLO_JOJO, 56, Palette.purple)
+    private val welcome = Lines.welcomeTo(place)
+    private val hello = screen.label(welcome, 56, Palette.purple)
     private val text = screen.label(message, 44)
 
     override val view: View = screen.column(
@@ -24,7 +26,7 @@ class IntroStep(
 
     override fun start() {
         picture.bounce()
-        screen.sayAlong(hello, Lines.HELLO_JOJO, keywords = listOf("Jojo"))
+        screen.sayAlong(hello, welcome, keywords = listOf("Jojo"))
         screen.sayAlong(text, message)
     }
 }

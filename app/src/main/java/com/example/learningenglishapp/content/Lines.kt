@@ -9,7 +9,8 @@ package com.example.learningenglishapp.content
 object Lines {
     // --- onboarding, English and Mandarin in turn ---
     val welcome = listOf(
-        "Hello, Jojo! I'm Mimi, your English teacher." to "哈囉 Jojo！我是 Mimi，你的英文老師。",
+        "Welcome to Jojo English, Jojo! I'm Mimi, your English teacher." to
+            "歡迎來到 Jojo English，Jojo！我是 Mimi，你的英文老師。",
         "Let's learn English together!" to "我們一起學英文吧！",
     )
     val chooseFriend = listOf("Choose your friend!" to "選一個好朋友吧！")
@@ -18,8 +19,13 @@ object Lines {
         "Every time you learn, your friend takes one step!" to "每次上完課，好朋友就會往前走一步！",
     )
 
-    // --- greeting Jojo, every time she starts to learn ---
-    const val HELLO_JOJO = "Hello, Jojo!"
+    // --- welcoming Jojo, on every screen where she arrives somewhere ---
+    const val APP = "Jojo English"
+    const val STORY_PLACE = "Story Time"
+    const val TALK_PLACE = "Let's Talk"
+    const val CHAT_PLACE = "Chat Time"
+    val places = listOf(APP, STORY_PLACE, TALK_PLACE, CHAT_PLACE)
+    fun welcomeTo(place: String) = "Welcome to $place, Jojo!"
     const val I_AM_MIMI = "I'm Mimi, your English teacher."
 
     // --- home, map and pickers (English only) ---

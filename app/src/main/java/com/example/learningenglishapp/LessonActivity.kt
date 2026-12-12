@@ -26,7 +26,7 @@ class LessonActivity : StepsActivity() {
             if (review.isNotEmpty()) {
                 add(TapPictureStep(this@LessonActivity, review, Lines.REMEMBER))
             }
-            add(IntroStep(this@LessonActivity, story.cover, story.title, Color.parseColor(story.color)))
+            add(IntroStep(this@LessonActivity, story.cover, Lines.STORY_PLACE, story.title, Color.parseColor(story.color)))
             add(StoryStep(this@LessonActivity, story))
             add(TapPictureStep(this@LessonActivity, words, Lines.LISTEN_AND_TAP))
             if (minutes > 5) add(DragMatchStep(this@LessonActivity, words.shuffled().take(3)))

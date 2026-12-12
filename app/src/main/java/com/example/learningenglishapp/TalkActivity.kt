@@ -16,7 +16,7 @@ class TalkActivity : StepsActivity() {
         var spoken = 0
 
         return buildList {
-            add(IntroStep(this@TalkActivity, R.drawable.img_bunny, Lines.CHAT_HELLO, color))
+            add(IntroStep(this@TalkActivity, R.drawable.img_bunny, Lines.TALK_PLACE, Lines.CHAT_HELLO, color))
             turns.forEach { turn ->
                 add(SpeakStep(this@TalkActivity, turn, listener, color) { said ->
                     if (said) spoken++

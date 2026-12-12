@@ -30,7 +30,7 @@ class MainActivity : BaseActivity() {
             voice.say(Lines.BREAK)
         } else if (app.sessionMinutes == null) {
             greeting?.let { (hello, intro) ->
-                sayAlong(hello, Lines.HELLO_JOJO, keywords = listOf("Jojo"))
+                sayAlong(hello, Lines.welcomeTo(Lines.APP), keywords = listOf("Jojo"))
                 sayAlong(intro, Lines.I_AM_MIMI, keywords = listOf("Mimi"))
                 voice.say(Lines.ASK_TIME)
             }
@@ -155,7 +155,7 @@ class MainActivity : BaseActivity() {
             if (!open) card.alpha = 0.35f
             line.addView(card.size(0, u(300), 1f, u(10)))
         }
-        val hello = label(Lines.HELLO_JOJO, 56, Palette.purple)
+        val hello = label(Lines.welcomeTo(Lines.APP), 56, Palette.purple)
         val intro = label(Lines.I_AM_MIMI, 30)
         greeting = hello to intro
         val teacher = row(
