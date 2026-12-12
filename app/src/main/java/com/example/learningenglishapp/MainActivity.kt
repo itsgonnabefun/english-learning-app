@@ -159,7 +159,7 @@ class MainActivity : BaseActivity() {
             picture(image, title).size(u(72), u(72)),
             label(title, 24),
         ).apply {
-            setPadding(u(20), u(10), u(20), u(8))
+            setPadding(u(4), u(10), u(4), u(8))
             tappable(color, 32) {
                 sounds.pop()
                 voice.stop()
