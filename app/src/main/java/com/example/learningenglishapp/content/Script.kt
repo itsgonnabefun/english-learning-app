@@ -1,5 +1,6 @@
 package com.example.learningenglishapp.content
 
+
 /** The complete list of sentences the voice is allowed to speak. */
 object Script {
     private val talkTurns get() = Talks.all.flatMap { it.levels.flatten() }
@@ -48,6 +49,7 @@ object Script {
                 addAll(listOf(it.ask, it.praise, it.example, it.targets.first()))
                 it.usage?.let { usage -> addAll(listOf(usage.meaning, usage.daily)) }
             }
+            Foods.facts.values.forEach { addAll(listOf(it.meaning, it.daily)) }
             Chats.phrases.forEach { add(it.first) }
             exchanges.forEach { exchange ->
                 addAll(listOf(exchange.ask, exchange.mine, exchange.frame.first))
@@ -72,6 +74,7 @@ object Script {
                 it.vocabZh?.let(::add)
                 it.usage?.let { usage -> addAll(listOf(usage.meaningZh, usage.dailyZh)) }
             }
+            Foods.facts.values.forEach { addAll(listOf(it.meaningZh, it.dailyZh)) }
             Chats.phrases.forEach { add(it.second) }
             exchanges.forEach { exchange ->
                 addAll(listOf(exchange.askZh, exchange.mineZh, exchange.frame.second))

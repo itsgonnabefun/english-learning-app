@@ -3,7 +3,14 @@ package com.example.learningenglishapp.content
 import com.example.learningenglishapp.R
 
 /** What a word means and how people use it, explained for a young child. */
-data class Usage(val meaning: String, val meaningZh: String, val daily: String, val dailyZh: String)
+data class Usage(
+    val meaning: String,
+    val meaningZh: String,
+    val daily: String,
+    val dailyZh: String,
+    /** About a food's benefits rather than what the word means. */
+    val health: Boolean = false,
+)
 
 /**
  * One exchange in a speaking practice. Everything here is shown or spoken.
@@ -75,22 +82,6 @@ object Talks {
             "A frog is a little green animal that jumps.", "frog 是會跳的綠色小動物。",
             "After the rain, you may hear a frog by the pond.", "下雨以後，可能會在池塘邊聽到青蛙叫。",
         ),
-        "apple" to Usage(
-            "An apple is a round, sweet fruit that grows on a tree.", "apple 是長在樹上、圓圓甜甜的水果。",
-            "You can eat an apple for a snack.", "點心時間可以吃蘋果。",
-        ),
-        "banana" to Usage(
-            "A banana is a long yellow fruit.", "banana 是長長的黃色水果。",
-            "Peel the banana before you eat it.", "香蕉要先剝皮再吃。",
-        ),
-        "milk" to Usage(
-            "Milk is a white drink that comes from cows.", "milk 是乳牛產的白色飲料。",
-            "Many children drink milk at breakfast.", "很多小朋友早餐喝牛奶。",
-        ),
-        "cake" to Usage(
-            "A cake is a soft, sweet food.", "cake 是軟軟甜甜的點心。",
-            "We eat cake and sing on a birthday.", "生日的時候我們會唱歌、吃蛋糕。",
-        ),
         "happy" to Usage(
             "Happy means you feel good and want to smile.", "happy 是心情好、想笑的感覺。",
             "When you play with your friends, you feel happy.", "跟朋友一起玩的時候，你會很開心。",
@@ -111,7 +102,7 @@ object Talks {
 
     private fun word(say: String, zh: String, image: Int, praise: String, example: String, exampleZh: String) = Turn(
         "Can you say: $say?", "你會說「$zh」嗎？跟我說。", image, listOf(say), listOf(say), praise, example, exampleZh,
-        sayZh = zh, usage = usages.getValue(say),
+        sayZh = zh, usage = Foods.facts[say] ?: usages.getValue(say),
     )
 
     private fun sentence(say: String, zh: String, image: Int, key: String, praise: String, vocab: String) =

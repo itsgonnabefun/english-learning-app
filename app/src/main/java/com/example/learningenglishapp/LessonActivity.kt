@@ -1,5 +1,6 @@
 package com.example.learningenglishapp
 
+import com.example.learningenglishapp.content.Foods
 import com.example.learningenglishapp.content.Lines
 import android.graphics.Color
 import com.example.learningenglishapp.content.Stories
@@ -49,6 +50,7 @@ class LessonActivity : StepsActivity() {
             keys = listOf(word.en),
             praise = word.phrase,
             example = word.phrase,
+            usage = Foods.facts[word.id],
             exampleZh = word.phraseZh,
         )
         return SpeakStep(this, turn, listener, Color.parseColor(color)) { said ->

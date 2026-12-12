@@ -182,7 +182,7 @@ class SpeakStep(
         explaining = true
         val keywords = listOf(model)
         val (meaningZh, meaningEn, dailyEn, dailyZh) = meaningLines
-        question.text = "Great! Here is what it means."
+        question.text = if (usage?.health == true) "Great! Why is it good for you?" else "Great! Here is what it means."
         cue.text = model
         words.text = withKeywords(turn.example, keywords)
         words.bounce()
