@@ -1,0 +1,62 @@
+package com.example.learningenglishapp.steps
+
+import com.example.learningenglishapp.content.Lines
+import android.view.View
+import com.example.learningenglishapp.ui.*
+
+/** Mimi introduces what comes next. */
+class IntroStep(
+    screen: BaseActivity,
+    image: Int,
+    private val message: String,
+    override val background: Int,
+) : Step(screen) {
+    private val picture = screen.picture(image)
+    private val hello = screen.label(Lines.HELLO_JOJO, 56, Palette.purple)
+    private val text = screen.label(message, 44)
+
+    override val view: View = screen.column(
+        picture.size(MATCH, 0, 1f, screen.u(40)),
+        hello.size(MATCH, WRAP),
+        text.size(MATCH, WRAP, margin = screen.u(12)),
+        screen.arrowButton(back = false, "Start", Palette.leaf, 150) { done() },
+    ).apply { setPadding(0, 0, 0, screen.u(40)) }
+
+    override fun start() {
+        picture.bounce()
+        screen.sayAlong(hello, Lines.HELLO_JOJO, keywords = listOf("Jojo"))
+        screen.sayAlong(text, message)
+    }
+}
+
+/** The end of a session: confetti and a sticker. */
+class RewardStep(
+    screen: BaseActivity,
+    image: Int,
+    private val onEarned: () -> Unit,
+) : Step(screen) {
+    private val picture = screen.picture(image, "Your new sticker")
+    private var earned = false
+
+    override val background = Palette.yellow
+
+    override val view: View = screen.column(
+        screen.label("You did it!", 64).size(MATCH, WRAP, margin = screen.u(24)),
+        picture.size(MATCH, 0, 1f, screen.u(48)),
+        screen.symbolButton("✓", "Finish", Palette.leaf, 150) { done() },
+    ).apply { setPadding(0, 0, 0, screen.u(40)) }
+
+    override fun start() {
+        if (!earned) {
+            earned = true
+            onEarned()
+        }
+        screen.celebrate(big = true)
+        picture.bounce()
+        picture.setOnClickListener {
+            picture.bounce()
+            screen.celebrate()
+        }
+        screen.voice.say(Lines.REWARD)
+    }
+}

@@ -1,0 +1,79 @@
+package com.example.learningenglishapp.content
+
+/** The complete list of sentences the voice is allowed to speak. */
+object Script {
+    private val talkTurns get() = Talks.all.flatMap { it.levels.flatten() }
+    private val exchanges get() = Chats.exchanges
+    private val onboarding get() = with(Lines) { welcome + chooseFriend + chooseMap + journey }
+
+    val english: Set<String> by lazy {
+        buildSet {
+            with(Lines) {
+                onboarding.forEach { add(it.first) }
+                addAll(
+                    listOf(
+                        HELLO_JOJO, I_AM_MIMI, REST, BREAK, ASK_TIME, NOT_TODAY, GREET, STORIES, TALK, CHAT, STICKERS, MAP,
+                        LOCKED, MAP_IDLE, MAP_END, MAP_STEP, REMEMBER, LISTEN_AND_TAP, CHAT_HELLO, DRAG, REWARD,
+                        TRY_SAYING, WHOLE_SENTENCE, GOOD_TALKING, NICE_TRY, YES, 
+                        VOICE_SAMPLE,
+                    )
+                )
+                (5..20 step 5).forEach { add(startTime(it)) }
+                Journey.buddies.forEach { add(name(it.name)) }
+                Journey.themes.forEach { add(name(it.name)) }
+                listOf("Mimi", "basket", "gift").forEach { add(name(it)) }
+                Words.all.forEach { word ->
+                    add(word.en)
+                    add(name(word.en))
+                    add(word.phrase)
+                    add(word.phrase.trimEnd('.'))
+                    add(whereIs(word.en))
+                    add(spell(word.en))
+                    add(wordAndPhrase(word.en, word.phrase))
+                    Words.all.forEach { other -> add(findIt(word.en, other.en)) }
+                }
+                ('a'..'z').forEach {
+                    add(it.uppercase())
+                    add(lookFor(it))
+                }
+                Stories.all.forEach { story ->
+                    add(story.title)
+                    add(readFor(story.title))
+                    story.pages.forEach { add(it.text) }
+                }
+            }
+            talkTurns.forEach {
+                addAll(listOf(it.ask, it.praise, it.example, it.targets.first()))
+                it.usage?.let { usage -> addAll(listOf(usage.meaning, usage.daily)) }
+            }
+            Chats.phrases.forEach { add(it.first) }
+            exchanges.forEach { exchange ->
+                addAll(listOf(exchange.ask, exchange.mine))
+                exchange.replies.forEach { addAll(listOf(it.say, it.answer)) }
+            }
+        }
+    }
+
+    val chinese: Set<String> by lazy {
+        buildSet {
+            onboarding.forEach { add(it.second) }
+            addAll(listOf(Lines.DRAG_ZH, Lines.VOICE_SAMPLE_ZH))
+            Words.all.forEach {
+                add(Lines.findItZh(it.zh))
+                add(it.phraseZh)
+            }
+            Journey.buddies.forEach { add(it.zh) }
+            Journey.themes.forEach { add(it.zh) }
+            Stories.all.forEach { story -> story.pages.forEach { add(it.zh) } }
+            talkTurns.forEach {
+                addAll(listOf(it.askZh, it.exampleZh))
+                it.usage?.let { usage -> addAll(listOf(usage.meaningZh, usage.dailyZh)) }
+            }
+            Chats.phrases.forEach { add(it.second) }
+            exchanges.forEach { exchange ->
+                addAll(listOf(exchange.askZh, exchange.mineZh))
+                exchange.replies.forEach { addAll(listOf(it.zh, it.answerZh)) }
+            }
+        }
+    }
+}
