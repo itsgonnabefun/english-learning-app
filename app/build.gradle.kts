@@ -24,13 +24,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // The speech library is large: keep only what tablets use.
-        ndk { abiFilters += "arm64-v8a" }
     }
-
-    // Stored as it is, so the voice model can be read straight from the app.
-    androidResources { noCompress += "onnx" }
 
     signingConfigs {
         getByName("debug") {
@@ -67,7 +61,6 @@ android {
 dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.onnxruntime)
     testImplementation(libs.junit)
     // Android's own JSON classes are empty stubs in unit tests.
     testImplementation(libs.json)

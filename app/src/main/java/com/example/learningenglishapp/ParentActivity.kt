@@ -168,7 +168,7 @@ class ParentActivity : BaseActivity() {
 
         heading("Credits")
         line("Pictures: Microsoft Fluent Emoji (MIT). Font: Fredoka (SIL Open Font License).")
-        line("Mandarin voice 中文語音: PrimeTTS v2 and v2.1 (Apache-2.0), also the speaking teacher's English; CMU Pronouncing Dictionary; ONNX Runtime (MIT). AI-generated 由 AI 合成.")
+        line("Mandarin voice 中文語音: PrimeTTS v2 and v2.1 (Apache-2.0). AI-generated 由 AI 合成.")
 
         val previous = lastScroll?.scrollY ?: 0
         val scroll = ScrollView(this).apply { addView(page) }

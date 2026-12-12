@@ -3,7 +3,7 @@ package com.example.learningenglishapp.content
 import java.security.MessageDigest
 
 /**
- * The recorded Mandarin teacher. Every sentence in [Script.chinese] has one audio clip in the
+ * The recorded Mandarin teacher. Every piece in [Script.recorded] has one audio clip in the
  * app's assets, made on a computer by tools/make_chinese_voice.py.
  */
 object ChineseClips {
@@ -11,6 +11,37 @@ object ChineseClips {
     fun path(text: String): String {
         val digest = MessageDigest.getInstance("SHA-1").digest(text.toByteArray())
         return "zh/" + digest.take(8).joinToString("") { "%02x".format(it) } + ".ogg"
+    }
+
+    /** A stretch of a Mandarin sentence, beginning at [from], said by one voice. */
+    data class Segment(val from: Int, val text: String, val english: Boolean)
+
+    private val englishRun = Regex("[A-Za-z]+(?:'[A-Za-z]+)?(?:[ ,]+[A-Za-z]+(?:'[A-Za-z]+)?)*[.!?]?")
+
+    /**
+     * The Mandarin voice gives English words a Mandarin accent, so a sentence that
+     * mixes the two is cut up: English words are for the English voice.
+     */
+    fun segments(text: String): List<Segment> {
+        val found = ArrayList<Segment>()
+        fun chinese(from: Int, to: Int) {
+            var start = from
+            var end = to
+            while (start < end && (text[start].isWhitespace() || text[start] in "，。、！？：；」』）,.!?")) start++
+            while (end > start && (text[end - 1].isWhitespace() || text[end - 1] in "「『（")) end--
+            val piece = text.substring(start, end)
+            if (piece.any { it.isLetter() }) found.add(Segment(start, piece, english = false))
+        }
+        var done = 0
+        englishRun.findAll(text).forEach {
+            chinese(done, it.range.first)
+            found.add(Segment(it.range.first, it.value, english = true))
+            done = it.range.last + 1
+        }
+        // A sentence without English stays whole.
+        if (found.isEmpty()) return listOf(Segment(0, text, english = false))
+        chinese(done, text.length)
+        return found
     }
 
     /** One thing to light up: [from] until [to] in the text, starting [at] this far into the clip. */

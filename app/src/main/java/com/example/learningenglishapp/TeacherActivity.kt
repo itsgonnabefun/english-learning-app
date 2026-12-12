@@ -23,7 +23,6 @@ class TeacherActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        voice.prepareTeacher()
         chooseLevel()
     }
 
@@ -42,8 +41,6 @@ class TeacherActivity : BaseActivity() {
 
     override fun onDestroy() {
         network.shutdownNow()
-        voice.stop()
-        voice.releaseTeacher()
         super.onDestroy()
     }
 

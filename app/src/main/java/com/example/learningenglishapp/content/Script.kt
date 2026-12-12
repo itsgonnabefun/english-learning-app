@@ -87,4 +87,9 @@ object Script {
             }
         }
     }
+
+    /** The Mandarin that needs a recording: [chinese] without the English words in it. */
+    val recorded: Set<String> by lazy {
+        chinese.flatMap { ChineseClips.segments(it) }.filter { !it.english }.map { it.text }.toSet()
+    }
 }

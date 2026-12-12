@@ -34,7 +34,7 @@ New parts:
 | | Tablet only (default) | With the online teacher |
 |---|---|---|
 | Speech recognition | on the tablet | on the tablet |
-| English voice | PrimeTTS v2.1, made on the tablet | same |
+| English voice | Android's US English voice | same |
 | Mandarin voice | PrimeTTS v2.1, recorded in advance | Android system voice for newly written sentences |
 | Questions | 3 per topic and level, written in advance | written by Claude as you talk, 6 / 8 / 10 turns |
 | Replies | rules: grow short answers, a few grammar and pronunciation fixes, hints | free conversation |
@@ -48,17 +48,14 @@ teacher takes over. The small line under the picture says which one is talking.
 
 - **Recognition:** Android's on-device recognizer (Android 12+), English (`en-US`).
   Audio never leaves the tablet and is never saved.
-- **English voice:** PrimeTTS v2.1 (voice "Xinran") runs on the tablet with ONNX
-  Runtime, one sentence at a time. On the OPPO Pad SE, 1.5 s of speech took about
-  0.4 to 0.5 s to make. The app has its own Kotlin copy of PrimeTTS's English
-  front end, checked against the Python one. A sentence with a word that is not
-  in the dictionary is said by Android's voice instead.
-- **Mandarin voice:** PrimeTTS's Chinese front end is Python only and needs a model
-  of about 635 MB, so the tablet teacher's questions are recorded in advance.
-  Sentences the online teacher writes use Android's Taiwanese voice (`zh-TW`).
-- **Cost in size and memory:** the app is about 170 MB instead of 10 MB, and used
-  about 290 MB of memory in a lesson. The model is released on leaving Talk. Only
-  64-bit ARM devices are supported.
+- **English voice:** Android's installed offline `en-US` voice. The speed setting
+  in the grown-ups page applies.
+- **Mandarin voice:** PrimeTTS v2.1 ("Xinran"), recorded in advance. PrimeTTS's
+  Chinese front end is Python only and needs a model of about 635 MB, so
+  sentences the online teacher writes use Android's Taiwanese voice (`zh-TW`).
+- **Accents:** PrimeTTS can read English, but with a Mandarin accent, so it is
+  never used for it. English words inside a Mandarin sentence are cut out and
+  said by the English voice.
 
 ### Limits to know about
 
@@ -71,14 +68,6 @@ teacher takes over. The small line under the picture says which one is talking.
   need the online teacher.
 
 ## Install
-
-The voice model is not in git. On the computer that builds the app, once:
-
-    python -m pip install -r tools/requirements.txt
-    python tools/download_models.py
-    python tools/prepare_talk_voice.py     # 117 MB model and English dictionary
-
-Without this the app still builds, and Talk uses Android's voice. Then:
 
     ./gradlew.bat installDebug
 
