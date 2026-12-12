@@ -27,6 +27,7 @@ class OfflineTeacher(
     private var praised = 0
     private var corrected = false
     private var unclear = 0
+    private var quietBefore = false
     private var finished = false
 
     override fun start(reply: (TeacherTurn) -> Unit) =
@@ -49,13 +50,26 @@ class OfflineTeacher(
         if (Coach.wantsAgain(heard)) return turn(repeating?.let { "Listen: $it" } ?: question.ask)
         val target = repeating
         if (target != null) return echo(heard, target)
-        return if (Sense.makesSense(heard, question, topic)) answer(heard) else notUnderstood()
+        // Has this question already needed a second go?
+        val again = unclear > 0 || wrong > 0 || stuck > 0 || quietBefore
+        return if (Sense.makesSense(heard, question, topic, again)) answer(heard) else notUnderstood()
     }
+
+    /** What to begin with, without giving the answer away. */
+    private fun starter(): String {
+        val begin = question.frame.substringBefore("{a}").trim()
+        return if (question.expected == null && begin.contains(' ')) "You can start with: $begin, and then your answer."
+        else "One word is okay."
+    }
+
+    /** The second time round: more help, in English and then in Mandarin. */
+    private fun elaborate(say: String, zhFirst: String) =
+        turn(say, explain = true).copy(zhFirst = SafeText.check(zhFirst))
 
     /** Never praise what made no sense: ask for English, then give her the words. */
     private fun notUnderstood(): TeacherTurn {
         if (++unclear == 1) {
-            return inEnglish("Hmm, I didn't understand. Let's try in English. ${question.ask}", question.zh)
+            return inEnglish("Hmm, I didn't understand. Let's try in English. ${question.ask} ${starter()}", question.zh)
         }
         val example = example()
         repeating = example
@@ -67,7 +81,14 @@ class OfflineTeacher(
         turn(say, explain = true).copy(zhFirst = SafeText.check(IN_ENGLISH_ZH), zh = zh?.let(SafeText::check))
 
     private fun silence(): TeacherTurn = when (++silences) {
-        1 -> turn(repeating?.let { "Take your time. Say: $it" } ?: "Take your time. ${question.ask}")
+        1 -> {
+            quietBefore = true
+            elaborate(
+                repeating?.let { "Take your time. Listen again, then say it with me. $it" }
+                    ?: "Take your time. I will ask again. ${question.ask} ${starter()}",
+                QUIET_ZH,
+            )
+        }
         2 -> turn("That's okay. Listen again. ${repeating ?: question.ask}", explain = true)
         else -> moveOn(repeating?.let { "We can practice that later." } ?: "That's okay.")
     }
@@ -93,7 +114,7 @@ class OfflineTeacher(
         if (expected != null) {
             val right = expected.firstOrNull { SpeechJudge.judge(heard, listOf(it), emptyList()) == Verdict.FULL }
             if (right == null) {
-                if (++wrong == 1) return turn("Good try! Listen again. ${question.ask}")
+                if (++wrong == 1) return elaborate("Good try! Listen again. ${question.ask} ${starter()}", TRY_AGAIN_ZH)
                 val model = Coach.sentence(question.frame, expected.first())
                 repeating = model
                 return turn("Good try! It's ${expected.first()}. Can you say: $model")
@@ -135,17 +156,28 @@ class OfflineTeacher(
             stats.answered(SpeechJudge.tokens(heard.first()), topic)
             return moveOn("Amazing! You did it!")
         }
+        // Her own answer is as good as the one she was asked to copy.
+        if (answersIt(heard)) {
+            stats.answered(SpeechJudge.tokens(heard.first()), topic)
+            return moveOn(praise())
+        }
         if (++tries == 1) {
-            // Nothing like the sentence and nothing that makes sense: probably not English.
-            return if (Sense.makesSense(heard, question, topic)) turn("Good try! Listen again: $target")
-            else inEnglish("I didn't understand. Say it in English: $target", null)
+            // Nothing that answers the question: probably not English, or not heard well.
+            return elaborate("Good try! Listen again, then say it with me. $target", REPEAT_ZH)
         }
         return moveOn("Nice try!")
+    }
+
+    /** A right answer in her own words, while she was copying a sentence. */
+    private fun answersIt(heard: List<String>): Boolean {
+        val expected = question.expected ?: return Sense.makesSense(heard, question, topic, again = true)
+        return expected.any { SpeechJudge.judge(heard, listOf(it), emptyList()) == Verdict.FULL }
     }
 
     private fun moveOn(praise: String): TeacherTurn {
         repeating = null
         unclear = 0
+        quietBefore = false
         tries = 0
         stuck = 0
         wrong = 0
@@ -176,6 +208,9 @@ class OfflineTeacher(
         TeacherTurn(SafeText.orPraise(say), SafeText.check(question.zh), explain, step = index, of = questions.size)
 
     companion object {
+        const val QUIET_ZH = "沒關係，慢慢想。我再問一次喔。"
+        const val TRY_AGAIN_ZH = "很棒喔！我們再想想看。"
+        const val REPEAT_ZH = "再聽一次，跟我一起說喔。"
         const val IN_ENGLISH_ZH = "要用英文說喔！試試看。"
         const val GOODBYE_ZH = "今天說得很棒！下次再一起聊天。"
 

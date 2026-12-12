@@ -67,8 +67,12 @@ class OnlineTeacher(
     private val lastSaid get() = last?.say?.text.orEmpty()
 
     private fun quiet(): TeacherTurn =
-        if (++silences < 3) local("Take your time. $lastSaid")
-        else local("Tap the microphone when you are ready.", wait = true)
+        when (++silences) {
+            1 -> local("Take your time. I will say it again. $lastSaid")
+                .copy(explain = true, zhFirst = SafeText.check(OfflineTeacher.QUIET_ZH))
+            2 -> local("Take your time. $lastSaid")
+            else -> local("Tap the microphone when you are ready.", wait = true)
+        }
 
     /** A line made on the tablet. The help button still explains the last question. */
     private fun local(say: String, done: Boolean = false, wait: Boolean = false) =

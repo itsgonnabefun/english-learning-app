@@ -82,6 +82,7 @@ object Script {
             TeacherTopics.all.forEach { topic -> topic.levels.flatten().forEach { add(it.zh) } }
             add(OfflineTeacher.GOODBYE_ZH)
             add(OfflineTeacher.IN_ENGLISH_ZH)
+            addAll(listOf(OfflineTeacher.QUIET_ZH, OfflineTeacher.TRY_AGAIN_ZH, OfflineTeacher.REPEAT_ZH))
             exchanges.forEach { exchange ->
                 addAll(listOf(exchange.askZh, exchange.mineZh, exchange.frame.second))
                 exchange.replies.forEach { addAll(listOf(it.zh, it.answerZh)) }

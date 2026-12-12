@@ -93,6 +93,48 @@ class TeacherRulesTest {
         assertEquals(0, teacher.stats.answers)
     }
 
+    @Test fun rightAnswersInOtherWordsAreAccepted() {
+        listOf("hobbies" to "I like swimming", "hobbies" to "watching TV", "food" to "I like cherries").forEach { (id, said) ->
+            val topic = Topics.byId(id)
+            val question = topic.questions(Level.TWO).first()
+            val fits = topic.questions(Level.TWO).any { Sense.makesSense(listOf(said), it, topic) }
+            assertTrue("$said: ${question.ask}", fits)
+        }
+        val hobbies = Topics.byId("hobbies")
+        assertTrue(Sense.makesSense(listOf("I like dancing"), hobbies.questions(Level.ONE).first(), hobbies))
+    }
+
+    @Test fun afterHelpACorrectAnswerIsNeverTurnedDown() {
+        // Quiet first, then right.
+        var teacher = teacher("pets")
+        teacher.begin()
+        teacher.say()
+        assertFalse(teacher.say("a rabbit").say.text.contains("didn't understand"))
+        // Unclear, then right.
+        teacher = teacher("pets")
+        teacher.begin()
+        teacher.say("woe shall knee")
+        assertFalse(teacher.say("I want a turtle").say.text.contains("didn't understand"))
+        // Given a sentence to copy, but answers in her own words.
+        teacher = teacher("pets")
+        teacher.begin()
+        teacher.say("woe shall knee")
+        teacher.say("woe shall knee")
+        val next = teacher.say("a dog")
+        assertEquals(next.say.text, 1, next.step)
+    }
+
+    @Test fun theSecondTimeIsExplainedInBothLanguages() {
+        listOf(emptyArray<String>(), arrayOf("woe shall knee")).forEach { first ->
+            val teacher = teacher("animals")
+            teacher.begin()
+            val turn = teacher.say(*first)
+            assertTrue(turn.say.text, turn.say.text.contains("What is your favorite animal?"))
+            assertTrue(turn.say.text.contains("You can start with: My favorite animal is the"))
+            assertTrue(turn.explain && turn.zh != null && turn.zhFirst != null)
+        }
+    }
+
     @Test fun speechWithNoWordsAsksForEnglish() {
         val teacher = teacher()
         teacher.begin()

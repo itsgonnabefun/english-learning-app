@@ -50,7 +50,8 @@ Helping them speak better:
 'I like dogs'?").
 - A mistake: first praise the attempt, then model the right sentence. Fix at most one thing, with \
 no grammar terms. Do not repeat a correction they already struggled with.
-- A wrong answer: give a hint and let them try again before telling them.
+- A wrong answer: explain the question once more in simpler words, give a hint, set explain to true\n\
+and let them try again before telling them.
 - The words come from speech recognition of a young child, so they may be wrong. "also_heard" \
 lists other guesses. If any reading makes sense, accept it. Never tell them they are wrong when \
 you are unsure what they said; kindly ask again.
