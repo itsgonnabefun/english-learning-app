@@ -1,6 +1,7 @@
 package com.example.learningenglishapp.learn
 
 import android.content.Context
+import com.example.learningenglishapp.teacher.LessonStats
 import java.util.TimeZone
 
 /** Everything we remember about her. Stored only on this tablet. */
@@ -81,6 +82,56 @@ class Progress(context: Context) {
         .putInt("understood", speakingUnderstood + if (understood) 1 else 0)
         .apply()
 
+    // --- speaking teacher ---
+    /** The level last chosen; 0 before the first lesson. */
+    var teacherLevel: Int
+        get() = prefs.getInt("teacher_level", 0)
+        set(value) = prefs.edit().putInt("teacher_level", value).apply()
+
+    val teacherLessons get() = prefs.getInt("teacher_lessons", 0)
+    val teacherAnswers get() = prefs.getInt("teacher_answers", 0)
+    val teacherWordsSpoken get() = prefs.getInt("teacher_words", 0)
+    val teacherStreak get() = Streak.current(prefs.getLong("teacher_day", 0), prefs.getInt("teacher_streak", 0), today())
+    fun teacherSet(name: String): Set<String> = prefs.getStringSet("teacher_$name", emptySet())!!.toSet()
+
+    /** Average words per answer in her last lesson. */
+    val teacherLastAverage get() = prefs.getFloat("teacher_average", 0f)
+
+    /** Keeps counts and lesson vocabulary only, never what she said. */
+    fun recordTeacherLesson(topicId: String, stats: LessonStats) {
+        if (stats.answers == 0) return
+        val day = today()
+        fun add(name: String, more: Collection<String>) = teacherSet(name) + more
+        prefs.edit()
+            .putInt("teacher_lessons", teacherLessons + 1)
+            .putInt("teacher_answers", teacherAnswers + stats.answers)
+            .putInt("teacher_words", teacherWordsSpoken + stats.wordsSpoken)
+            .putFloat("teacher_average", stats.averageWords)
+            .putStringSet("teacher_topics", add("topics", listOf(topicId)))
+            .putStringSet("teacher_vocabulary", add("vocabulary", stats.vocabulary))
+            .putStringSet("teacher_structures", add("structures", stats.structures))
+            .putStringSet("teacher_tricky", add("tricky", stats.trickyWords))
+            .putInt("teacher_streak", Streak.after(prefs.getLong("teacher_day", 0), prefs.getInt("teacher_streak", 0), day))
+            .putLong("teacher_day", day)
+            .apply()
+    }
+
+    var subtitles: Boolean
+        get() = prefs.getBoolean("subtitles", true)
+        set(value) = prefs.edit().putBoolean("subtitles", value).apply()
+
+    var onlineAgreed: Boolean
+        get() = prefs.getBoolean("online_agreed", false)
+        set(value) = prefs.edit().putBoolean("online_agreed", value).apply()
+
+    var onlineUrl: String
+        get() = prefs.getString("online_url", "")!!
+        set(value) = prefs.edit().putString("online_url", value).apply()
+
+    var onlineToken: String
+        get() = prefs.getString("online_token", "")!!
+        set(value) = prefs.edit().putString("online_token", value).apply()
+
     // --- time ---
     fun secondsOn(day: Long) = prefs.getInt("seconds_$day", 0)
 
@@ -122,7 +173,7 @@ class Progress(context: Context) {
     fun reset() {
         val edit = prefs.edit()
         prefs.all.keys
-            .filter { it !in setOf("limit", "chinese", "taiwan", "slow", "voice") }
+            .filter { it !in setOf("limit", "chinese", "slow", "voice", "subtitles", "online_agreed", "online_url", "online_token") }
             .forEach { edit.remove(it) }
         edit.apply()
     }

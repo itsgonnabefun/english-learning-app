@@ -1,5 +1,7 @@
 package com.example.learningenglishapp.learn
 
+import com.example.learningenglishapp.teacher.OnlineTeacher
+
 /** The one rule deciding whether the microphone may be opened. */
 object Privacy {
     /**
@@ -9,4 +11,8 @@ object Privacy {
      */
     fun mayListen(consent: Boolean?, permission: Boolean, onDevice: Boolean) =
         consent == true && permission && onDevice
+
+    /** Her words may go to the online teacher only after a parent set it up and agreed. */
+    fun mayUseOnlineTeacher(agreed: Boolean, url: String, token: String) =
+        agreed && url.isNotBlank() && token.isNotBlank() && OnlineTeacher.isAllowedUrl(url)
 }

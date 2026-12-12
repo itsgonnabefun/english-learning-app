@@ -8,8 +8,8 @@ import android.widget.ScrollView
 private val POINTS = listOf(
     "The microphone is used only while your child is practising speaking and the big microphone button is pulsing." to
         "只有在孩子練習口說、而且大麥克風按鈕閃動時，才會使用麥克風。",
-    "Speech is recognised on this tablet by Android's offline recognizer. The app never records audio, never saves what was said, and has no internet permission." to
-        "語音由本機的 Android 離線辨識功能處理。本 App 不會錄音、不會儲存孩子說的話，也沒有連網權限。",
+    "Speech is recognised on this tablet by Android's offline recognizer. The app never records audio, never saves what was said and never sends your child's voice anywhere. Only if you turn on the online AI teacher in the grown-ups page are the words, as text, sent to your own server." to
+        "語音由本機的 Android 離線辨識功能處理。本 App 不會錄音、不會儲存孩子說的話，也絕不傳送孩子的聲音。只有在您到家長專區開啟「線上 AI 老師」後，才會把辨識出的文字傳到您自己的伺服器。",
     "Only learning progress (stars, stickers, words and time) is kept, on this tablet only, with no cloud backup." to
         "只有學習紀錄（星星、貼紙、單字與時間）會存在這台平板上，不會備份到雲端。",
     "You can turn the microphone off or erase all records at any time in the grown-ups page (tap the gear)." to

@@ -35,10 +35,16 @@ fun BaseActivity.sayAlong(
     keywords: List<String> = emptyList(),
     onDone: (() -> Unit)? = null,
 ) {
+    val onWord = highlighter(view, text, keywords)
+    if (chinese) voice.sayChinese(text, onWord, onDone) else voice.say(text, onWord, onDone)
+}
+
+/** Shows [text] in [view] and returns what lights up the word being spoken. */
+fun highlighter(view: TextView, text: String, keywords: List<String> = emptyList()): (Int, Int) -> Unit {
     val plain = withKeywords(text, keywords)
     view.text = plain
     // An empty range means "stop highlighting".
-    val onWord: (Int, Int) -> Unit = { from, to ->
+    return { from, to ->
         if (view.text.toString() == text) {
             view.text = if (from >= to || to > text.length) plain else SpannableString(plain).apply {
                 setSpan(BackgroundColorSpan(spokenColor), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -46,5 +52,4 @@ fun BaseActivity.sayAlong(
             }
         }
     }
-    if (chinese) voice.sayChinese(text, onWord, onDone) else voice.say(text, onWord, onDone)
 }

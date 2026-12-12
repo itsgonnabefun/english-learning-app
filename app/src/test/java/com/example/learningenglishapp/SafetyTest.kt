@@ -28,13 +28,23 @@ class PrivacyTest {
 
     @Test fun manifestKeepsDataOnTheTablet() {
         val manifest = File(main, "AndroidManifest.xml").readText()
-        assertFalse("android.permission.INTERNET" in manifest)
         assertTrue("android:allowBackup=\"false\"" in manifest)
+        assertTrue("@xml/network_security_config" in manifest)
+        val network = File(main, "res/xml/network_security_config.xml").readText()
+        assertTrue("<base-config cleartextTrafficPermitted=\"false\" />" in network)
+    }
+
+    /** One file talks to the network, and it has nothing to do with sound. */
+    @Test fun onlyTheOnlineTeacherUsesTheNetwork() {
+        val networked = sources().filter { "java.net." in it.readText() }.map { it.name }
+        assertEquals(listOf("OnlineTeacher.kt"), networked)
+        val code = sources().single { it.name == "OnlineTeacher.kt" }.readText()
+        listOf("Audio", "android.speech", "Listener", "Log.").forEach { assertFalse(it, it in code) }
     }
 
     @Test fun nothingRecordsUploadsOrUsesACloudRecognizer() {
         val banned = listOf(
-            "MediaRecorder", "AudioRecord", "java.net.", "HttpURLConnection", "okhttp", "WebView",
+            "MediaRecorder", "AudioRecord", "okhttp", "WebView",
             "onBufferReceived(buffer: ByteArray?) {\n", "createSpeechRecognizer(",
         )
         sources().forEach { file ->

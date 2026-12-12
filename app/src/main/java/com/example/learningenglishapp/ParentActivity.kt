@@ -8,14 +8,17 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.example.learningenglishapp.content.Curriculum
 import com.example.learningenglishapp.content.Stories
 import com.example.learningenglishapp.content.Words
+import com.example.learningenglishapp.learn.Privacy
 import com.example.learningenglishapp.ui.*
 
 /** Progress and settings, behind a sum a five-year-old cannot do yet. */
@@ -96,6 +99,19 @@ class ParentActivity : BaseActivity() {
             }
         }
 
+        button("Teacher subtitles 老師字幕: ${if (progress.subtitles) "On 開" else "Off 關"}") {
+            progress.subtitles = !progress.subtitles
+            showDashboard()
+        }
+        button("Online AI teacher 線上 AI 老師: ${if (progress.onlineAgreed) "On 開" else "Off 關"}") {
+            if (progress.onlineAgreed) {
+                progress.onlineAgreed = false
+                showDashboard()
+            } else {
+                setUpOnlineTeacher()
+            }
+        }
+
         val consent = progress.voiceConsent == true
         button("Parent consent for microphone 麥克風家長同意: ${if (consent) "Given 已同意" else "Not given 未同意"}") {
             if (consent) {
@@ -139,6 +155,17 @@ class ParentActivity : BaseActivity() {
         line("Knows well 已掌握: ${strong.joinToString().ifEmpty { "—" }}")
         line("Still learning 學習中: ${weak.joinToString().ifEmpty { "—" }}")
 
+        heading("Speaking teacher 口說老師")
+        line("Lessons: ${progress.teacherLessons}    Days in a row 連續天數: ${progress.teacherStreak}")
+        line("Times she spoke 開口次數: ${progress.teacherAnswers}")
+        val perAnswer = if (progress.teacherAnswers == 0) 0f else progress.teacherWordsSpoken.toFloat() / progress.teacherAnswers
+        line("Words per answer 平均每次字數: ${"%.1f".format(perAnswer)} (last lesson ${"%.1f".format(progress.teacherLastAverage)})")
+        fun listed(name: String) = progress.teacherSet(name).sorted().joinToString().ifEmpty { "—" }
+        line("Topics 主題: ${listed("topics")}")
+        line("Words used 用過的單字: ${listed("vocabulary")}")
+        line("Sentences practised 練過的句型: ${listed("structures").replace("{a}", "…")}")
+        line("Sounds to practise 需要多練的字: ${listed("tricky")}")
+
         heading("Credits")
         line("Pictures: Microsoft Fluent Emoji (MIT). Font: Fredoka (SIL Open Font License).")
         line("Mandarin voice 中文語音: PrimeTTS v2 (Apache-2.0). AI-generated 由 AI 合成.")
@@ -148,6 +175,49 @@ class ParentActivity : BaseActivity() {
         lastScroll = scroll
         show(scroll)
         scroll.post { scroll.scrollTo(0, previous) }
+    }
+
+    /** The address and code of your own server, and agreement to send her words to it. */
+    private fun setUpOnlineTeacher() {
+        fun field(hint: String, value: String) = EditText(this).apply {
+            this.hint = hint
+            setText(value)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val url = field("https://your-server.example", progress.onlineUrl)
+        val code = field("Access code 存取碼", progress.onlineToken)
+        val form = column(url.size(MATCH, WRAP), code.size(MATCH, WRAP)).apply { setPadding(u(24), 0, u(24), 0) }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Online AI teacher 線上 AI 老師")
+            .setMessage(
+                "What your child says is turned into text on this tablet. With this on, that text is sent " +
+                    "to your server, which asks Anthropic's Claude for the teacher's reply. Her voice is never sent. " +
+                    "Names, numbers and addresses are filtered out where the app notices them, but it can miss some. " +
+                    "You agree as her parent or guardian.\n\n" +
+                    "孩子說的話會在平板上轉成文字。開啟後，這些文字會傳到您的伺服器，再由 Anthropic 的 Claude 產生老師的回覆。" +
+                    "聲音不會傳出。App 會盡量濾掉姓名、號碼和地址，但可能有遺漏。按下同意代表您是孩子的家長或監護人。"
+            )
+            .setView(form)
+            .setPositiveButton("I agree 同意", null)
+            .setNegativeButton("Cancel 取消", null)
+            .create()
+        dialog.setOnShowListener {
+            // Stays open until the address and code can be used.
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val address = url.text.toString().trim()
+                val token = code.text.toString().trim()
+                if (!Privacy.mayUseOnlineTeacher(true, address, token)) {
+                    url.error = "An https:// address and the access code are needed"
+                    return@setOnClickListener
+                }
+                progress.onlineUrl = address
+                progress.onlineToken = token
+                progress.onlineAgreed = true
+                dialog.dismiss()
+                showDashboard()
+            }
+        }
+        dialog.show()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

@@ -11,12 +11,14 @@ import android.speech.tts.UtteranceProgressListener
 import com.example.learningenglishapp.content.ChineseClips
 import com.example.learningenglishapp.content.Script
 import com.example.learningenglishapp.learn.Progress
+import com.example.learningenglishapp.teacher.SafeText
 import java.util.Locale
 import android.speech.tts.Voice as SystemVoice
 
 /**
  * The teacher: a gentle woman's voice for English, and recorded Taiwanese Mandarin for help.
- * She only says sentences listed in [Script], using voices and clips stored on the tablet.
+ * She only says sentences listed in [Script], or replies that passed [SafeText],
+ * using voices and clips stored on the tablet.
  * One line is heard at a time; the others wait their turn.
  */
 class Voice(context: Context, private val progress: Progress) {
@@ -27,6 +29,8 @@ class Voice(context: Context, private val progress: Progress) {
         val chinese: Boolean,
         val onWord: ((Int, Int) -> Unit)?,
         val onDone: (() -> Unit)?,
+        /** Already checked by [SafeText], so it need not be in the script. */
+        val checked: Boolean = false,
     )
 
     private val app = context.applicationContext
@@ -79,8 +83,18 @@ class Voice(context: Context, private val progress: Progress) {
     fun sayChinese(text: String, onWord: ((Int, Int) -> Unit)? = null, onDone: (() -> Unit)? = null) =
         add(text, true, onWord, onDone)
 
-    private fun add(text: String, chinese: Boolean, onWord: ((Int, Int) -> Unit)?, onDone: (() -> Unit)?) {
-        queue.addLast(Line("line${nextId++}", text, chinese, onWord, onDone))
+    /** The speaking teacher's replies, which are composed as she talks with the child. */
+    fun sayTeacher(line: SafeText, chinese: Boolean = false, onWord: ((Int, Int) -> Unit)? = null, onDone: (() -> Unit)? = null) =
+        add(line.text, chinese, onWord, onDone, checked = true)
+
+    private fun add(
+        text: String,
+        chinese: Boolean,
+        onWord: ((Int, Int) -> Unit)?,
+        onDone: (() -> Unit)?,
+        checked: Boolean = false,
+    ) {
+        queue.addLast(Line("line${nextId++}", text, chinese, onWord, onDone, checked))
         playNext()
     }
 
@@ -89,12 +103,12 @@ class Voice(context: Context, private val progress: Progress) {
         val line = queue.removeFirstOrNull() ?: return
         current = line
         val allowed = if (line.chinese) Script.chinese else Script.english
-        if (line.text !in allowed) {
+        if (!line.checked && line.text !in allowed) {
             // Stay silent, but let the lesson carry on.
             Log.w("Voice", "Refused a line that is not part of the app's script")
             return finish(line, 300)
         }
-        if (line.chinese && playClip(line)) return
+        if (line.chinese && !line.checked && playClip(line)) return
         when {
             ready -> speak(line)
             failed -> finish(line, 1500)

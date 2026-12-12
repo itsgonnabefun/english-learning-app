@@ -138,14 +138,23 @@ class MainActivity : BaseActivity() {
             label(lesson.title, 44).size(MATCH, WRAP),
             view.size(MATCH, 0, 1f, u(8)),
             row(
-                extra("Chat", R.drawable.img_talk, Palette.lilac, "chat", Lines.CHAT),
+                extra("Talk", R.drawable.img_bunny, Palette.pink) {
+                    Intent(this, TeacherActivity::class.java)
+                },
+                extra("Chat", R.drawable.img_talk, Palette.lilac) { pick("chat", Lines.CHAT) },
                 go,
-                extra("Stickers", R.drawable.img_trophy, Palette.yellow, "stickers", Lines.STICKERS),
+                extra("Stickers", R.drawable.img_trophy, Palette.yellow) {
+                    pick("stickers", Lines.STICKERS)
+                },
             ).size(MATCH, WRAP),
         ).apply { setBackgroundColor(Color.parseColor(theme.color)) }
     }
 
-    private fun extra(title: String, image: Int, color: Int, mode: String, spoken: String): View =
+    private fun pick(mode: String, spoken: String) = Intent(this, PickActivity::class.java)
+        .putExtra(PickActivity.MODE, mode)
+        .putExtra(PickActivity.GREETING, spoken)
+
+    private fun extra(title: String, image: Int, color: Int, open: () -> Intent): View =
         column(
             picture(image, title).size(u(72), u(72)),
             label(title, 24),
@@ -154,13 +163,10 @@ class MainActivity : BaseActivity() {
             tappable(color, 32) {
                 sounds.pop()
                 voice.stop()
-                startActivity(
-                    Intent(context, PickActivity::class.java)
-                        .putExtra(PickActivity.MODE, mode)
-                        .putExtra(PickActivity.GREETING, spoken)
-                )
+                // The pickers greet her themselves; the teacher starts talking at once.
+                startActivity(open())
             }
-        }.size(u(170), WRAP, margin = u(24))
+        }.size(u(120), WRAP, margin = u(8))
 
     private fun startLesson() {
         if (progress.timeIsUp || app.sessionOver) return
