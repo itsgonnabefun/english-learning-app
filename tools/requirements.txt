@@ -1,0 +1,22 @@
+# Python packages for tools/download_models.py and tools/make_chinese_voice.py.
+# Install with:  python -m pip install -r tools/requirements.txt
+# Only used on a computer to make the audio; none of this goes into the app.
+# Versions are the ones installed with Python 3.13 on Windows.
+
+# Speech model and audio files
+onnxruntime==1.32.0
+numpy==2.5.5
+soundfile==0.14.0
+
+# Chinese pronunciation (g2pw also needs torch, which it does not declare)
+g2pw==0.1.2
+torch==2.15.0
+transformers==5.27.1
+requests==2.34.2
+tqdm==4.70.1
+
+# English words, numbers, dates and prices
+g2p_en==2.1.0
+nltk==3.10.4
+cn2an==0.5.24
+inflect==7.6.0
