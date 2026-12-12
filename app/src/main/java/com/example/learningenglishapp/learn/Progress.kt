@@ -39,13 +39,6 @@ class Progress(context: Context) {
 
     fun finishStory(id: String) = prefs.edit().putStringSet("stories", finishedStories() + id).apply()
 
-    /** Highest conversation level (0-based) she has unlocked in a topic. */
-    fun talkLevel(topicId: String) = prefs.getInt("talk_$topicId", 0)
-
-    fun unlockTalkLevel(topicId: String, level: Int) {
-        if (level > talkLevel(topicId)) prefs.edit().putInt("talk_$topicId", level).apply()
-    }
-
     // --- journey ---
     var buddyId: String?
         get() = prefs.getString("buddy", null)
@@ -55,7 +48,7 @@ class Progress(context: Context) {
         get() = prefs.getString("theme", null)
         set(value) = prefs.edit().putString("theme", value).apply()
 
-    /** Finished sessions; each one is a step in the maze. */
+    /** Finished lessons; each one is a step in the maze. */
     var journeySteps: Int
         get() = prefs.getInt("journey", 0)
         set(value) = prefs.edit().putInt("journey", value).apply()

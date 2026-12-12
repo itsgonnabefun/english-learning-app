@@ -9,8 +9,8 @@ import com.example.learningenglishapp.content.Words
 import com.example.learningenglishapp.steps.*
 
 /**
- * A 10–15 minute vocabulary session:
- * review → story → listen and tap → match → spell → say → sticker.
+ * A vocabulary step: review → story → listen and tap → match → spell → say →
+ * sticker. Matching and spelling join in from level 2.
  */
 class LessonActivity : StepsActivity() {
 
@@ -19,8 +19,9 @@ class LessonActivity : StepsActivity() {
         val words = story.words.map { Words[it] }
         val review = progress.dueWords(6).filter { it !in story.words }.mapNotNull(Words::find).take(3)
 
-        // A shorter choice of time means a shorter lesson.
-        val minutes = app.sessionMinutes ?: 15
+        // Later levels ask more of her; a five-minute session stays short.
+        val level = intent.getIntExtra(LEVEL, 1)
+        val more = level >= 2 && (app.sessionMinutes ?: 15) > 5
 
         return buildList {
             if (review.isNotEmpty()) {
@@ -29,9 +30,9 @@ class LessonActivity : StepsActivity() {
             add(IntroStep(this@LessonActivity, story.cover, Lines.STORY_PLACE, story.title, Color.parseColor(story.color)))
             add(StoryStep(this@LessonActivity, story))
             add(TapPictureStep(this@LessonActivity, words, Lines.LISTEN_AND_TAP))
-            if (minutes > 5) add(DragMatchStep(this@LessonActivity, words.shuffled().take(3)))
-            if (minutes > 10) add(BuildWordStep(this@LessonActivity, story.spell.map { Words[it] }))
-            words.shuffled().take(if (minutes > 10) 3 else 2).forEach { add(sayIt(it, story.color)) }
+            if (more) add(DragMatchStep(this@LessonActivity, words.shuffled().take(3)))
+            if (more) add(BuildWordStep(this@LessonActivity, story.spell.map { Words[it] }))
+            words.shuffled().take(if (more) 3 else 2).forEach { add(sayIt(it, story.color)) }
             add(RewardStep(this@LessonActivity, story.sticker) {
                 progress.finishStory(story.id)
                 progress.journeySteps++
@@ -57,5 +58,6 @@ class LessonActivity : StepsActivity() {
 
     companion object {
         const val STORY = "story"
+        const val LEVEL = "level"
     }
 }

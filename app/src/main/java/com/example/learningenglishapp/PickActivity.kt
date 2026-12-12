@@ -8,13 +8,11 @@ import android.graphics.Color
 import android.view.View
 import android.widget.ScrollView
 import com.example.learningenglishapp.content.Stories
-import com.example.learningenglishapp.content.Talks
-import com.example.learningenglishapp.content.Topic
 import com.example.learningenglishapp.ui.*
 
-/** Choose a story or a conversation, or admire the stickers. */
+/** Extras beside the journey: choose a chat, or admire the stickers. */
 class PickActivity : BaseActivity() {
-    private val mode get() = intent.getStringExtra(MODE) ?: "story"
+    private val mode get() = intent.getStringExtra(MODE) ?: "stickers"
     private var greeted = false
 
     override val countsAsLearning = false
@@ -37,10 +35,8 @@ class PickActivity : BaseActivity() {
 
     private fun build() {
         val (title, cards) = when (mode) {
-            "talk" -> "Let's Talk" to Talks.all.map(::topicCard)
             "chat" -> "Chat with Mimi" to chatCards()
-            "stickers" -> "My Stickers" to stickerCards()
-            else -> "Stories" to storyCards()
+            else -> "My Stickers" to stickerCards()
         }
         val grid = column()
         val columns = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 3 else 2
@@ -63,58 +59,6 @@ class PickActivity : BaseActivity() {
             column(bar.size(MATCH, WRAP), scroll.size(MATCH, 0, 1f)).apply {
                 setPadding(u(12), u(8), u(12), 0)
             }
-        )
-    }
-
-    private fun storyCards(): List<View> {
-        val finished = progress.finishedStories()
-        return Stories.all.map { story ->
-            column(
-                picture(story.cover, story.title).size(MATCH, 0, 1f),
-                label(story.title, 30).size(MATCH, WRAP),
-                label(if (story.id in finished) "⭐" else " ", 30).size(MATCH, WRAP),
-            ).apply {
-                setPadding(u(18), u(18), u(18), u(10))
-                tappable(Color.parseColor(story.color), 36) {
-                    sounds.pop()
-                    startActivity(Intent(context, LessonActivity::class.java).putExtra(LessonActivity.STORY, story.id))
-                }
-            }
-        }
-    }
-
-    /** Each topic shows its levels; later ones unlock as she talks more. */
-    private fun topicCard(topic: Topic): View {
-        val unlocked = progress.talkLevel(topic.id).coerceAtMost(topic.levels.lastIndex)
-        val levels = row()
-        topic.levels.indices.forEach { level ->
-            val open = level <= unlocked
-            val button = if (open) {
-                symbolButton("${level + 1}", "Level ${level + 1}", Palette.purple, 72) { talk(topic, level) }
-            } else {
-                roundButton(R.drawable.img_lock, "Level ${level + 1} is locked", size = 72) {
-                    voice.stop()
-                    voice.say(Lines.LOCKED)
-                }.apply { alpha = 0.6f }
-            }
-            levels.addView(button)
-        }
-        return column(
-            picture(topic.icon, topic.title).size(MATCH, 0, 1f),
-            label(topic.title, 32).size(MATCH, WRAP),
-            levels.size(MATCH, WRAP),
-        ).apply {
-            setPadding(u(12), u(18), u(12), u(8))
-            tappable(Color.parseColor(topic.color), 36) { talk(topic, unlocked) }
-        }
-    }
-
-    private fun talk(topic: Topic, level: Int) {
-        sounds.pop()
-        startActivity(
-            Intent(this, TalkActivity::class.java)
-                .putExtra(TalkActivity.TOPIC, topic.id)
-                .putExtra(TalkActivity.LEVEL, level)
         )
     }
 

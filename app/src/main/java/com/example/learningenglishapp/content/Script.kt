@@ -12,13 +12,14 @@ object Script {
                 onboarding.forEach { add(it.first) }
                 addAll(
                     listOf(
-                        I_AM_MIMI, REST, BREAK, ASK_TIME, NOT_TODAY, GREET, STORIES, TALK, CHAT, STICKERS, MAP,
-                        LOCKED, MAP_IDLE, MAP_END, MAP_STEP, REMEMBER, LISTEN_AND_TAP, CHAT_HELLO, DRAG, REWARD,
+                        I_AM_MIMI, REST, BREAK, ASK_TIME, NOT_TODAY, GREET, CHAT, STICKERS,
+                        MAP_END, MAP_STEP, REMEMBER, LISTEN_AND_TAP, CHAT_HELLO, DRAG, REWARD,
                         TRY_SAYING, WHOLE_SENTENCE, GOOD_TALKING, NICE_TRY, YES, 
                         VOICE_SAMPLE,
                     )
                 )
                 places.forEach { add(welcomeTo(it)) }
+                Curriculum.lessons.forEach { add(nextStep(it.title)) }
                 (5..20 step 5).forEach { add(startTime(it)) }
                 Journey.buddies.forEach { add(name(it.name)) }
                 Journey.themes.forEach { add(name(it.name)) }

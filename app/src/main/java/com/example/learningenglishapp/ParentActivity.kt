@@ -13,6 +13,7 @@ import android.view.View
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import com.example.learningenglishapp.content.Curriculum
 import com.example.learningenglishapp.content.Stories
 import com.example.learningenglishapp.content.Words
 import com.example.learningenglishapp.ui.*
@@ -130,6 +131,8 @@ class ParentActivity : BaseActivity() {
         line("Last 7 days: " + (6 downTo 0).joinToString("  ") { "${progress.secondsOn(today - it) / 60}" } + "  (min)")
         line("Stars: ${progress.stars}    Stories finished: ${progress.finishedStories().size}/${Stories.all.size}")
         line("Words practised: ${cards.size}/${Words.all.size}")
+        line("Journey 學習旅程: ${progress.journeySteps} lessons finished, next is step " +
+            "${progress.journeySteps % Curriculum.lessons.size + 1} of ${Curriculum.lessons.size}")
         line("Speaking: understood ${progress.speakingUnderstood} of ${progress.speakingTries} tries")
         val strong = cards.filterValues { it.box >= 3 }.keys.sorted()
         val weak = cards.filterValues { it.box <= 1 }.keys.sorted()

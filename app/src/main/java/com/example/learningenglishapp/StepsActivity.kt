@@ -1,6 +1,5 @@
 package com.example.learningenglishapp
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -48,8 +47,8 @@ abstract class StepsActivity : BaseActivity() {
         if (steps.getOrNull(index) !== from) return
         from.stop()
         if (index == steps.lastIndex) {
+            // Home shows her friend taking the step.
             finish()
-            startActivity(Intent(this, MapActivity::class.java))
             return
         }
         index++

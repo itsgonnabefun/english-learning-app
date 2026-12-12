@@ -2,6 +2,8 @@ package com.example.learningenglishapp
 
 import com.example.learningenglishapp.content.Lines
 import android.content.Intent
+import com.example.learningenglishapp.learn.Maze
+import com.example.learningenglishapp.content.Curriculum
 import android.content.res.Configuration
 import android.graphics.Color
 import android.view.View
@@ -17,24 +19,57 @@ class MainActivity : BaseActivity() {
     /** The "Hello, Jojo!" labels of the time question, while it is on screen. */
     private var greeting: Pair<TextView, TextView>? = null
 
+    /** She finished a step and has not yet watched her friend take it. */
+    private val stepToWalk get() = progress.journeySteps > progress.journeyShown
+
+    private var maze: MazeView? = null
+    private var walkTo = 0
+
     override fun onResume() {
         super.onResume()
         if (progress.buddyId == null || progress.voiceConsent == null) {
             startActivity(Intent(this, OnboardingActivity::class.java))
             return
         }
+        val walking = stepToWalk && app.sessionMinutes != null
         build()
-        if (progress.timeIsUp) {
-            voice.say(Lines.REST)
-        } else if (app.sessionOver) {
-            voice.say(Lines.BREAK)
-        } else if (app.sessionMinutes == null) {
-            greeting?.let { (hello, intro) ->
+        when {
+            walking -> walk()
+            progress.timeIsUp -> voice.say(Lines.REST)
+            app.sessionOver -> voice.say(Lines.BREAK)
+            app.sessionMinutes == null -> greeting?.let { (hello, intro) ->
                 sayAlong(hello, Lines.welcomeTo(Lines.APP), keywords = listOf("Jojo"))
                 sayAlong(intro, Lines.I_AM_MIMI, keywords = listOf("Mimi"))
                 voice.say(Lines.ASK_TIME)
             }
+            else -> guide()
         }
+    }
+
+    /** Mimi says what comes next, so she never has to choose. */
+    private fun guide() = voice.say(Lines.nextStep(Curriculum.next(progress.journeySteps).title))
+
+    /** Her friend takes the step she just earned. */
+    private fun walk() {
+        val view = maze ?: return
+        progress.journeyShown = progress.journeySteps
+        val arrived = walkTo
+        view.postDelayed({
+            if (maze !== view) return@postDelayed
+            sounds.pop()
+            view.walkTo(arrived) {
+                val end = arrived == Maze.number(Maze.position(progress.journeySteps).number).steps
+                celebrate(big = end)
+                voice.say(if (end) Lines.MAP_END else Lines.MAP_STEP) {
+                    if (progress.timeIsUp || app.sessionOver) {
+                        build()
+                        voice.say(if (progress.timeIsUp) Lines.REST else Lines.BREAK)
+                    } else {
+                        guide()
+                    }
+                }
+            }
+        }, 700)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -64,11 +99,14 @@ class MainActivity : BaseActivity() {
             gear,
         )
 
+        maze = null
+        // A step she has just earned is shown before any rest screen.
+        val walking = stepToWalk && app.sessionMinutes != null
         val body = when {
-            progress.timeIsUp -> restScreen("Time to rest your eyes.\nSee you tomorrow!")
-            app.sessionOver -> restScreen("Great learning!\nTime for a break.")
+            progress.timeIsUp && !walking -> restScreen("Time to rest your eyes.\nSee you tomorrow!")
+            app.sessionOver && !walking -> restScreen("Great learning!\nTime for a break.")
             app.sessionMinutes == null -> timeChoices()
-            else -> doors()
+            else -> journey()
         }
         show(
             column(header.size(MATCH, WRAP), body.size(MATCH, 0, 1f)).apply {
@@ -77,44 +115,69 @@ class MainActivity : BaseActivity() {
         )
     }
 
-    private fun doors(): View {
-        val wide = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val doors = listOf(
-            door("Stories", R.drawable.img_books, Palette.pink, "story", Lines.STORIES),
-            door("Let's Talk", R.drawable.img_wave, Palette.blue, "talk", Lines.TALK),
-            door("Chat", R.drawable.img_talk, Palette.lilac, "chat", Lines.CHAT),
-            door("My Stickers", R.drawable.img_trophy, Palette.yellow, "stickers", Lines.STICKERS),
-            door("My Map", R.drawable.img_map, Palette.green, "map", Lines.MAP),
-        )
-        return LinearLayout(this).apply {
-            orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            clipChildren = false
-            doors.forEach {
-                addView(it.size(if (wide) 0 else MATCH, if (wide) MATCH else 0, 1f, u(14)))
-            }
+    /** The maze, with one button that starts the next step. */
+    private fun journey(): View {
+        val theme = Journey.theme(progress.themeId)
+        val buddy = Journey.buddy(progress.buddyId)
+        val here = Maze.position(progress.journeySteps)
+        val from = if (stepToWalk) (here.step - 1).coerceAtLeast(0) else here.step
+        walkTo = here.step
+        val view = MazeView(this, Maze.number(here.number), theme, buddy, from).apply {
+            contentDescription = "${buddy.name} is at step ${here.step}. Start the next lesson."
+            setOnClickListener { startLesson() }
         }
+        maze = view
+
+        val lesson = Curriculum.next(progress.journeySteps)
+        val number = progress.journeySteps % Curriculum.lessons.size + 1
+        val go = arrowButton(back = false, "Start step $number", Palette.leaf, 150) { startLesson() }
+        go.pulse().repeatCount = 7
+
+        return column(
+            label("Level ${lesson.level}  ·  Step $number", 28, Palette.purple).size(MATCH, WRAP),
+            label(lesson.title, 44).size(MATCH, WRAP),
+            view.size(MATCH, 0, 1f, u(8)),
+            row(
+                extra("Chat", R.drawable.img_talk, Palette.lilac, "chat", Lines.CHAT),
+                go,
+                extra("Stickers", R.drawable.img_trophy, Palette.yellow, "stickers", Lines.STICKERS),
+            ).size(MATCH, WRAP),
+        ).apply { setBackgroundColor(Color.parseColor(theme.color)) }
     }
 
-    private fun door(title: String, image: Int, color: Int, mode: String, spoken: String): View =
+    private fun extra(title: String, image: Int, color: Int, mode: String, spoken: String): View =
         column(
-            picture(image, title).size(MATCH, 0, 1f),
-            label(title, 32),
+            picture(image, title).size(u(72), u(72)),
+            label(title, 24),
         ).apply {
-            setPadding(u(12), u(20), u(12), u(14))
-            tappable(color, 44) {
+            setPadding(u(20), u(10), u(20), u(8))
+            tappable(color, 32) {
                 sounds.pop()
                 voice.stop()
-                if (mode == "map") {
-                    startActivity(Intent(context, MapActivity::class.java))
-                    return@tappable
-                }
                 startActivity(
                     Intent(context, PickActivity::class.java)
                         .putExtra(PickActivity.MODE, mode)
                         .putExtra(PickActivity.GREETING, spoken)
                 )
             }
+        }.size(u(170), WRAP, margin = u(24))
+
+    private fun startLesson() {
+        if (progress.timeIsUp || app.sessionOver) return
+        voice.stop()
+        sounds.pop()
+        val lesson = Curriculum.next(progress.journeySteps)
+        val intent = if (lesson.story != null) {
+            Intent(this, LessonActivity::class.java)
+                .putExtra(LessonActivity.STORY, lesson.story)
+                .putExtra(LessonActivity.LEVEL, lesson.level)
+        } else {
+            Intent(this, TalkActivity::class.java)
+                .putExtra(TalkActivity.TOPIC, lesson.topic)
+                .putExtra(TalkActivity.LEVEL, lesson.level - 1)
         }
+        startActivity(intent)
+    }
 
     /** Minutes left of the time she chose. */
     private fun timeLeft(): View {
@@ -147,7 +210,12 @@ class MainActivity : BaseActivity() {
                 if (open) {
                     app.startSession(minutes)
                     build()
-                    voice.say(Lines.startTime(minutes))
+                    if (stepToWalk) {
+                        walk()
+                    } else {
+                        voice.say(Lines.startTime(minutes))
+                        guide()
+                    }
                 } else {
                     voice.say(Lines.NOT_TODAY)
                 }
