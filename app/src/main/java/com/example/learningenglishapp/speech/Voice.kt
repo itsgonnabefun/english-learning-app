@@ -2,6 +2,7 @@ package com.example.learningenglishapp.speech
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.MediaDataSource
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
@@ -41,6 +42,7 @@ class Voice(context: Context, private val progress: Progress) {
     private var nextId = 0
     private var ready = false
     private var failed = false
+    private val prime = PrimeVoice(context)
 
     private val speech = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -87,6 +89,15 @@ class Voice(context: Context, private val progress: Progress) {
     fun sayTeacher(line: SafeText, chinese: Boolean = false, onWord: ((Int, Int) -> Unit)? = null, onDone: (() -> Unit)? = null) =
         add(line.text, chinese, onWord, onDone, checked = true)
 
+    /** PrimeTTS takes memory, so it is loaded only while the speaking teacher is open. */
+    fun prepareTeacher() {
+        prime.load()
+    }
+
+    fun releaseTeacher() {
+        prime.release()
+    }
+
     private fun add(
         text: String,
         chinese: Boolean,
@@ -108,7 +119,14 @@ class Voice(context: Context, private val progress: Progress) {
             Log.w("Voice", "Refused a line that is not part of the app's script")
             return finish(line, 300)
         }
-        if (line.chinese && !line.checked && playClip(line)) return
+        // The teacher's Mandarin questions are recorded; what it composes in English is not.
+        if (line.chinese && playClip(line)) return
+        if (line.checked && !line.chinese) return speakPrime(line)
+        speakSystem(line)
+    }
+
+    /** With the tablet's own voice. */
+    private fun speakSystem(line: Line) {
         when {
             ready -> speak(line)
             failed -> finish(line, 1500)
@@ -148,10 +166,73 @@ class Voice(context: Context, private val progress: Progress) {
         }
     }
 
-    /** Lights up the words of a clip as it plays. */
-    private fun follow(line: Line, clip: MediaPlayer) {
+    /** With PrimeTTS, a sentence at a time so that the first one is heard sooner. */
+    private fun speakPrime(line: Line) {
+        prime.canSay(line.text) { possible ->
+            if (current !== line) return@canSay
+            if (!possible) return@canSay speakSystem(line)
+            val sentences = Regex("[^.!?]+[.!?]*").findAll(line.text).filter { it.value.isNotBlank() }.toList()
+            // Each sentence is made while the one before it is being heard.
+            val made = HashMap<Int, ByteArray?>()
+            var playing = -1
+            var waitingFor = 0
+
+            fun play(index: Int) {
+                if (current !== line || index != waitingFor || index !in made || playing == index) return
+                val wav = made.remove(index) ?: return finish(line, 300)
+                playing = index
+                releasePlayer()
+                val clip = MediaPlayer()
+                player = clip
+                try {
+                    clip.setDataSource(Bytes(wav))
+                    clip.setAudioAttributes(speech)
+                    clip.prepare()
+                    clip.setOnCompletionListener {
+                        if (index == sentences.lastIndex) return@setOnCompletionListener finish(line, 0)
+                        waitingFor = index + 1
+                        play(index + 1)
+                    }
+                    clip.start()
+                    follow(line, clip, sentences[index].value, sentences[index].range.first)
+                } catch (e: Exception) {
+                    Log.w("Voice", "Could not play a sentence", e)
+                    finish(line, 300)
+                }
+            }
+
+            fun make(index: Int) {
+                if (current !== line || index > sentences.lastIndex) return
+                prime.synthesize(sentences[index].value.trim(), progress.slowSpeech) { wav ->
+                    if (current !== line) return@synthesize
+                    made[index] = wav
+                    play(index)
+                    make(index + 1)
+                }
+            }
+            make(0)
+            // Safety net in case something never reports back.
+            finish(line, 60_000L)
+        }
+    }
+
+    private class Bytes(private val data: ByteArray) : MediaDataSource() {
+        override fun getSize() = data.size.toLong()
+
+        override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+            if (position >= data.size) return -1
+            val count = minOf(size, data.size - position.toInt())
+            data.copyInto(buffer, offset, position.toInt(), position.toInt() + count)
+            return count
+        }
+
+        override fun close() {}
+    }
+
+    /** Lights up the words of a clip as it plays; [text] begins at [offset] in the line. */
+    private fun follow(line: Line, clip: MediaPlayer, text: String = line.text, offset: Int = 0) {
         val onWord = line.onWord ?: return
-        val parts = ChineseClips.parts(line.text)
+        val parts = ChineseClips.parts(text)
         val length = clip.duration.coerceAtLeast(1).toFloat()
         var shown: ChineseClips.Part? = null
         fun tick() {
@@ -160,7 +241,7 @@ class Voice(context: Context, private val progress: Progress) {
             val part = parts.lastOrNull { it.at <= now }
             if (part != null && part != shown) {
                 shown = part
-                onWord(part.from, part.to)
+                onWord(offset + part.from, offset + part.to)
             }
             main.postDelayed(::tick, 40)
         }

@@ -142,7 +142,7 @@ class OfflineTeacher(
         val learned = if (words.isEmpty()) "You were brave and you tried." else "You said $words."
         return TeacherTurn(
             SafeText.orPraise("$praise Great talking today! $learned See you next time!"),
-            SafeText.check("今天說得很棒！下次再一起聊天。"),
+            SafeText.check(GOODBYE_ZH),
             done = true,
             step = questions.size,
             of = questions.size,
@@ -154,7 +154,9 @@ class OfflineTeacher(
     private fun turn(say: String, explain: Boolean = false) =
         TeacherTurn(SafeText.orPraise(say), SafeText.check(question.zh), explain, step = index, of = questions.size)
 
-    private companion object {
-        val PRAISE = listOf("Great!", "Wonderful!", "I like that!", "Super!", "Nice talking!")
+    companion object {
+        const val GOODBYE_ZH = "今天說得很棒！下次再一起聊天。"
+
+        private val PRAISE = listOf("Great!", "Wonderful!", "I like that!", "Super!", "Nice talking!")
     }
 }

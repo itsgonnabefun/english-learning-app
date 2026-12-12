@@ -1,5 +1,7 @@
 package com.example.learningenglishapp.content
 
+import com.example.learningenglishapp.teacher.OfflineTeacher
+import com.example.learningenglishapp.teacher.Topics as TeacherTopics
 
 /** The complete list of sentences the voice is allowed to speak. */
 object Script {
@@ -76,6 +78,9 @@ object Script {
             }
             Foods.facts.values.forEach { addAll(listOf(it.meaningZh, it.dailyZh)) }
             Chats.phrases.forEach { add(it.second) }
+            // The speaking teacher's fixed lines, so they are recorded too.
+            TeacherTopics.all.forEach { topic -> topic.levels.flatten().forEach { add(it.zh) } }
+            add(OfflineTeacher.GOODBYE_ZH)
             exchanges.forEach { exchange ->
                 addAll(listOf(exchange.askZh, exchange.mineZh, exchange.frame.second))
                 exchange.replies.forEach { addAll(listOf(it.zh, it.answerZh)) }

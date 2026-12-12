@@ -34,8 +34,8 @@ New parts:
 | | Tablet only (default) | With the online teacher |
 |---|---|---|
 | Speech recognition | on the tablet | on the tablet |
-| English voice | Android system voice | same |
-| Mandarin voice | Android system voice | same |
+| English voice | PrimeTTS v2.1, made on the tablet | same |
+| Mandarin voice | PrimeTTS v2.1, recorded in advance | Android system voice for newly written sentences |
 | Questions | 3 per topic and level, written in advance | written by Claude as you talk, 6 / 8 / 10 turns |
 | Replies | rules: grow short answers, a few grammar and pronunciation fixes, hints | free conversation |
 | Network | none | text to your server, then to Anthropic |
@@ -48,12 +48,17 @@ teacher takes over. The small line under the picture says which one is talking.
 
 - **Recognition:** Android's on-device recognizer (Android 12+), English (`en-US`).
   Audio never leaves the tablet and is never saved.
-- **English voice:** Android's installed offline voice. The speed setting in the
-  grown-ups page applies.
-- **Mandarin voice:** the fixed lines elsewhere in the app are recorded in advance
-  with PrimeTTS v2. PrimeTTS cannot make new sentences on the tablet: its text
-  front end is Python only and needs a model of about 635 MB. The teacher's
-  Mandarin therefore uses Android's Taiwanese voice (`zh-TW`).
+- **English voice:** PrimeTTS v2.1 (voice "Xinran") runs on the tablet with ONNX
+  Runtime, one sentence at a time. On the OPPO Pad SE, 1.5 s of speech took about
+  0.4 to 0.5 s to make. The app has its own Kotlin copy of PrimeTTS's English
+  front end, checked against the Python one. A sentence with a word that is not
+  in the dictionary is said by Android's voice instead.
+- **Mandarin voice:** PrimeTTS's Chinese front end is Python only and needs a model
+  of about 635 MB, so the tablet teacher's questions are recorded in advance.
+  Sentences the online teacher writes use Android's Taiwanese voice (`zh-TW`).
+- **Cost in size and memory:** the app is about 170 MB instead of 10 MB, and used
+  about 290 MB of memory in a lesson. The model is released on leaving Talk. Only
+  64-bit ARM devices are supported.
 
 ### Limits to know about
 
@@ -66,6 +71,14 @@ teacher takes over. The small line under the picture says which one is talking.
   need the online teacher.
 
 ## Install
+
+The voice model is not in git. On the computer that builds the app, once:
+
+    python -m pip install -r tools/requirements.txt
+    python tools/download_models.py
+    python tools/prepare_talk_voice.py     # 117 MB model and English dictionary
+
+Without this the app still builds, and Talk uses Android's voice. Then:
 
     ./gradlew.bat installDebug
 
@@ -135,10 +148,55 @@ reply. Check the usage page of your Console account after the first lessons.
   addresses, no Simplified characters). A blocklist cannot catch everything, so
   listen to some online lessons yourself.
 - Progress keeps counts and lesson words only, never what she said.
-- COPPA: the in-app agreement is a checkbox-style consent. It is enough for a
-  family's own use, **not** verifiable parental consent for a published app.
-  Publishing would need that, plus a privacy policy and Anthropic's requirements
-  for products used by minors.
+## How Talk connects to the internet
+
+By default it does not. Recognition, the teacher and the voice all run on the
+tablet. The app holds Android's internet permission only for the online teacher.
+
+With the online teacher on (a parent enters an address and access code and
+agrees), each turn is:
+
+1. The tablet turns her speech into text.
+2. The app sends an HTTPS `POST /turn` to **your** server, with the access code.
+3. The server sends the lesson so far to Anthropic's Claude API with your
+   credentials, and returns the reply.
+4. The app checks the reply, then speaks it.
+
+| Sent | Not sent |
+|---|---|
+| topic, its word list, level, turn number | any sound |
+| what she and the teacher said in this lesson, as text | her name (replaced with `[name]`) |
+| up to three other guesses of what she said | progress, stars, settings |
+
+Your server sees the tablet's IP address. Anthropic sees your server's, not the
+tablet's. Android's own speech services may download language packs by themselves.
+
+## COPPA
+
+This is a plain reading, not legal advice.
+
+- COPPA applies to operators of **commercial** websites and online services. An
+  app you built for your own niece and do not publish or sell is most likely
+  outside it.
+- It would likely apply if the app is published or offered to other families.
+  A child's words and voice are then personal information issues to handle.
+
+Already in place: no sound kept or sent, online off by default, a parent's
+agreement, a microphone off switch, erase-all, local-only progress.
+
+Missing for a published app:
+
+- **Verifiable** parental consent. A button behind a sum is not one of the
+  accepted methods (signed form, payment card, ID check, video call and others).
+- A direct notice to parents and an online privacy policy.
+- A written data retention and security policy, and a way for a parent to see
+  and delete what was sent.
+- Terms with Anthropic covering children's data, including how long it is kept,
+  and meeting its rules for products used by minors.
+
+Sources: [FTC COPPA FAQ](https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions)
+(staff guidance; the rule is 16 CFR Part 312, amended 2025). Laws where the child
+lives, such as Taiwan's Personal Data Protection Act, may also apply.
 
 ## Test on the tablet
 
