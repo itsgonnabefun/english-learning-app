@@ -49,7 +49,7 @@ object Script {
             }
             Chats.phrases.forEach { add(it.first) }
             exchanges.forEach { exchange ->
-                addAll(listOf(exchange.ask, exchange.mine))
+                addAll(listOf(exchange.ask, exchange.mine, exchange.frame.first))
                 exchange.replies.forEach { addAll(listOf(it.say, it.answer)) }
             }
         }
@@ -72,7 +72,7 @@ object Script {
             }
             Chats.phrases.forEach { add(it.second) }
             exchanges.forEach { exchange ->
-                addAll(listOf(exchange.askZh, exchange.mineZh))
+                addAll(listOf(exchange.askZh, exchange.mineZh, exchange.frame.second))
                 exchange.replies.forEach { addAll(listOf(it.zh, it.answerZh)) }
             }
         }

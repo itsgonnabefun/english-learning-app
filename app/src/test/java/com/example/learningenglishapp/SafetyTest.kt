@@ -99,6 +99,21 @@ class ChatTest {
         assertFalse(Intent.BYE.saidIn(listOf("I like blue")))
     }
 
+    @Test fun herOwnSentencesAreAnswersNotCommands() {
+        assertFalse(Intent.HELP.saidIn(listOf("I want to help my mom")))
+        assertFalse(Intent.BYE.saidIn(listOf("the bus can stop at my house")))
+        assertFalse(Intent.AGAIN.saidIn(listOf("I know what I want to draw")))
+        assertTrue(Intent.HELP.saidIn(listOf("um I don't know")))
+        assertTrue(Intent.BYE.saidIn(listOf("bye bye Mimi")))
+    }
+
+    @Test fun aWordOrTwoIsNotYetASentence() {
+        assertTrue(Chats.isShort(listOf("milk")))
+        assertTrue(Chats.isShort(listOf("a hug")))
+        assertFalse(Chats.isShort(listOf("I like trains")))
+        assertFalse(Chats.isShort(listOf("I'm hungry")))
+    }
+
     @Test fun oneWordAnswersAreRecast() {
         val milk = Chats.byId("today").exchanges[1].replies[1]
         assertTrue(milk.saidInFull(listOf("I had milk")))

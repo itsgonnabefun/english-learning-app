@@ -26,6 +26,9 @@ import com.example.learningenglishapp.learn.Progress
 class Listener(private val context: Context, private val progress: Progress) {
 
     interface Callback {
+        /** How long she may pause between words before we take it as her answer. */
+        val patience: Long get() = 1500L
+
         fun onReady()
         fun onLevel(level: Float)
 
@@ -42,7 +45,7 @@ class Listener(private val context: Context, private val progress: Progress) {
     private val main = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
     private var callback: Callback? = null
-    private val timeout = Runnable { deliver(emptyList()) }
+    private val timeout = Runnable { deliver(heardSoFar) }
     private var heardSoFar = emptyList<String>()
 
     /** Stops waiting for the recogniser to make up its mind. */
@@ -69,6 +72,8 @@ class Listener(private val context: Context, private val progress: Progress) {
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 8)
+            // A request only: some recognisers ignore it.
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, callback.patience)
 
         speech.setRecognitionListener(object : RecognitionListener {
             private var partial = emptyList<String>()
@@ -92,7 +97,7 @@ class Listener(private val context: Context, private val progress: Progress) {
                 if (this@Listener.callback?.isEnough(words) == true) return deliver(words)
                 // She has gone quiet if nothing new arrives for a moment.
                 main.removeCallbacks(settle)
-                main.postDelayed(settle, QUIET_AFTER_WORDS)
+                main.postDelayed(settle, callback.patience)
             }
 
             override fun onResults(results: Bundle?) {
@@ -125,7 +130,7 @@ class Listener(private val context: Context, private val progress: Progress) {
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         speech.startListening(intent)
-        main.postDelayed(timeout, 12_000)
+        main.postDelayed(timeout, 20_000)
     }
 
     private fun guesses(results: Bundle?): List<String> =
@@ -160,7 +165,6 @@ class Listener(private val context: Context, private val progress: Progress) {
 
     private companion object {
         const val TAG = "Listener"
-        const val QUIET_AFTER_WORDS = 1500L
         const val QUIET_AFTER_SPEECH = 700L
         var languageMissing = false
         var failures = 0

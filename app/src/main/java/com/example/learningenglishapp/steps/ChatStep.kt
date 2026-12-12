@@ -16,9 +16,12 @@ import com.example.learningenglishapp.speech.Listener
 import com.example.learningenglishapp.ui.*
 
 /**
- * A conversation with Mimi, shown as speech bubbles. The child answers in her
- * own words. Like a teacher, Mimi repeats a one-word answer as a full sentence,
- * asks a follow-up, answers when asked back, and helps when she is stuck.
+ * A conversation with Mimi, shown as speech bubbles. The point is to get the
+ * child talking, so any answer counts: the picture cards are only ideas. Like a
+ * teacher, Mimi helps a word or two grow into a sentence, asks to hear more,
+ * answers when asked back, and helps when she is stuck.
+ *
+ * Her words are only compared in memory. They are never shown, spoken or saved.
  */
 class ChatStep(
     screen: BaseActivity,
@@ -29,6 +32,9 @@ class ChatStep(
     private var topic = 0
     private var current: Exchange = chat.exchanges.first()
     private var misses = 0
+
+    /** Mimi has already asked her to say more about this question. */
+    private var stretched = false
     private var started = false
 
     /** What happens once Mimi has finished talking; null while it is the child's turn. */
@@ -42,8 +48,12 @@ class ChatStep(
 
     override val withoutMicrophone = "Tap a picture to answer."
 
+    // Time to think between words while she puts a sentence together.
+    override val patience = 2800L
+
     override val view: View = screen.column(
         scroll.size(MATCH, 0, 1f),
+        screen.label("Ideas, or say your own!", 22).size(MATCH, WRAP),
         hints.size(MATCH, screen.u(150)),
         status.size(MATCH, WRAP),
         screen.row(
@@ -66,7 +76,7 @@ class ChatStep(
             finished -> done()
             !started -> {
                 started = true
-                ask(current)
+                ask(current, opening = true)
             }
             else -> listen()
         }
@@ -91,11 +101,14 @@ class ChatStep(
         next()
     }
 
-    private fun ask(exchange: Exchange) {
+    private fun ask(exchange: Exchange, opening: Boolean = false) {
         current = exchange
         misses = 0
+        stretched = false
         showHints()
-        mimi(exchange.ask to exchange.askZh) { listen() }
+        val question = exchange.ask to exchange.askZh
+        val lines = if (opening) arrayOf(question, Chats.anything) else arrayOf(question)
+        mimi(*lines) { listen() }
     }
 
     private fun nextTopic() {
@@ -121,35 +134,41 @@ class ChatStep(
             Intent.BYE.saidIn(guesses) -> sayGoodbye()
             Intent.ASK_BACK.saidIn(guesses) -> mimi(current.mine to current.mineZh) { listen() }
             Intent.AGAIN.saidIn(guesses) -> mimi(current.ask to current.askZh) { listen() }
-            else -> missed()
+            else -> ownWords(guesses)
         }
     }
 
     /** Silence: ask once more, then wait for her rather than rushing on. */
     private fun quiet() {
         misses++
-        if (misses == 1) {
+        if (misses == 1 && !stretched) {
             mimi(current.ask to current.askZh) { listen() }
         } else {
             status.text = "Tap the microphone, or tap a picture."
-            if (misses == 2) mimi(Chats.waiting) { }
+            if (misses <= 2) mimi(Chats.waiting) { }
         }
     }
 
-    private fun missed() {
-        misses++
-        screen.sounds.soft()
-        if (misses == 1) {
-            mimi(Chats.missed) { listen() }
+    /** Something of her own. Praise it, and the first time help her say more. */
+    private fun ownWords(heard: List<String>) {
+        herTurn()
+        if (stretched) return mimi(Chats.greatTalking) { nextTopic() }
+        stretched = true
+        misses = 0
+        screen.sounds.ding()
+        screen.progress.stars += 1
+        if (Chats.isShort(heard)) {
+            mimi(Chats.goodStart, current.frame) { listen() }
         } else {
-            screen.progress.recordSpeaking(false)
-            mimi(Chats.myTurn, current.mine to current.mineZh) { nextTopic() }
+            mimi(Chats.tellMore) { listen() }
         }
     }
 
     /** @param heard what the microphone made of it, or null if she tapped a picture */
     private fun answered(reply: Reply, heard: List<String>?) {
-        bubble(reply.say, reply.zh, hers = false)
+        // Her own sentence needs no correcting; a word or two (or a tap) gets a model.
+        val model = heard == null || Chats.isShort(heard)
+        if (model || reply.saidInFull(heard.orEmpty())) bubble(reply.say, reply.zh, hers = false) else herTurn()
         hints.removeAllViews()
         status.text = ""
         screen.sounds.ding()
@@ -157,8 +176,7 @@ class ChatStep(
         if (heard != null) screen.progress.recordSpeaking(true)
 
         val lines = ArrayList<Pair<String, String>>()
-        // Show her the whole sentence if she only used a word or two (or tapped).
-        if (heard == null || !reply.saidInFull(heard)) {
+        if (model && (heard == null || !reply.saidInFull(heard))) {
             lines += Chats.recast
             lines += reply.say to reply.zh
         }
@@ -168,6 +186,11 @@ class ChatStep(
             val followUp = reply.followUp
             if (followUp != null) ask(followUp) else nextTopic()
         }
+    }
+
+    /** Marks that she spoke, without writing down words we may have misheard. */
+    private fun herTurn() {
+        bubble("🗣 ⭐", "", hers = false)
     }
 
     // --- buttons ---
@@ -210,7 +233,10 @@ class ChatStep(
     private fun bubble(english: String, chinese: String, hers: Boolean): Pair<TextView, TextView> {
         val face = if (hers) R.drawable.img_bunny else Journey.buddy(screen.progress.buddyId).image
         val englishView = screen.label(english, 32).apply { gravity = Gravity.START }
-        val chineseView = screen.label(chinese, 22).apply { gravity = Gravity.START }
+        val chineseView = screen.label(chinese, 22).apply {
+            gravity = Gravity.START
+            if (chinese.isEmpty()) visibility = View.GONE
+        }
         val text = screen.column(englishView, chineseView).apply {
             background = screen.shape(if (hers) Color.WHITE else Palette.green, 28)
             setPadding(screen.u(20), screen.u(8), screen.u(20), screen.u(10))

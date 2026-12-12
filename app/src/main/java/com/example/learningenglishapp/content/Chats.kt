@@ -20,7 +20,8 @@ data class Reply(
 
 /**
  * One question from Mimi. [mine] is her own answer, for when the child asks
- * her back. The first three [replies] are shown as picture hints.
+ * her back. The first three [replies] are shown as picture ideas, but any
+ * answer of her own is welcome. [starter] helps her begin a sentence.
  */
 data class Exchange(
     val ask: String,
@@ -28,7 +29,12 @@ data class Exchange(
     val mine: String,
     val mineZh: String,
     val replies: List<Reply>,
+    val starter: String,
 ) {
+    /** Asks her for a whole sentence, English to Mandarin. */
+    val frame get() = "Can you say a whole sentence? Start with: $starter..." to
+        "可以用一整句話說嗎？開頭可以說：$starter..."
+
     /** The reply she most likely meant, or null if we could not tell. */
     fun match(heard: List<String>): Reply? =
         replies.firstOrNull { it.saidInFull(heard) }
@@ -36,13 +42,21 @@ data class Exchange(
 }
 
 /** Things a child may say at any point in a conversation. */
-enum class Intent(private val phrases: List<String>) {
+enum class Intent(private val phrases: List<String>, private val spare: Int = 2) {
     HELP(listOf("I do not know", "do not know", "no idea", "help")),
     BYE(listOf("bye", "goodbye", "stop")),
-    ASK_BACK(listOf("and you", "about you", "how are you", "do you")),
+    ASK_BACK(listOf("and you", "about you", "how are you", "do you"), spare = 100),
     AGAIN(listOf("again", "what", "pardon", "sorry"));
 
-    fun saidIn(heard: List<String>) = SpeechJudge.judge(heard, phrases, emptyList()) == Verdict.FULL
+    /**
+     * Only a short utterance counts, apart from asking Mimi back: a sentence of
+     * her own such as "I help my mom" is an answer, not a call for help.
+     */
+    fun saidIn(heard: List<String>) = phrases.any { phrase ->
+        val most = SpeechJudge.tokens(phrase).size + spare
+        SpeechJudge.judge(heard.filter { SpeechJudge.tokens(it).size <= most }, listOf(phrase), emptyList()) ==
+            Verdict.FULL
+    }
 }
 
 data class Chat(val id: String, val title: String, val icon: Int, val color: String, val exchanges: List<Exchange>)
@@ -53,13 +67,18 @@ data class Chat(val id: String, val title: String, val icon: Int, val color: Str
  */
 object Chats {
     // What Mimi says to keep any conversation going: English to Mandarin.
+    val anything = "Use your own words. There is no wrong answer!" to "用你自己的話說，沒有錯的答案喔！"
     val recast = "Nice! Try it like this:" to "很好！可以這樣說："
-    val missed = "Hmm, can you tell me again? Look at the pictures." to "嗯，可以再說一次嗎？看看下面的圖片。"
+    val goodStart = "Good start!" to "開頭很棒！"
+    val tellMore = "I like how you said that! Can you tell me more?" to "你說得很好！可以再多說一點嗎？"
+    val greatTalking = "Thank you for telling me. Great talking!" to "謝謝你告訴我，說得真棒！"
     val waiting = "Take your time. Tap the microphone, or tap a picture." to "慢慢來。按麥克風，或點一張圖片。"
     val help = "That's okay! Choose a picture, and say it with me." to "沒關係！選一張圖片，跟我一起說。"
-    val myTurn = "I'll tell you mine!" to "我先告訴你我的答案！"
     val goodbye = "It was fun talking with you. Bye bye!" to "跟你聊天好開心，掰掰！"
-    val phrases = listOf(recast, missed, waiting, help, myTurn, goodbye)
+    val phrases = listOf(anything, recast, goodStart, tellMore, greatTalking, waiting, help, goodbye)
+
+    /** One or two words are not a sentence yet. */
+    fun isShort(heard: List<String>) = heard.maxOfOrNull { SpeechJudge.tokens(it).size }.let { it == null || it < 3 }
 
     private val yesNoPet = { animal: String, zh: String, image: Int ->
         Exchange(
@@ -70,7 +89,7 @@ object Chats {
                     "Lucky you! Be gentle with your pet.", "你好幸福！要溫柔地對寵物喔。"),
                 Reply("No, I don't.", "沒有。", R.drawable.img_house, listOf("no", "not"),
                     "That's okay. You can draw one!", "沒關係，你可以畫一隻！"),
-            ),
+            ), starter = "I have",
         )
     }
 
@@ -95,7 +114,7 @@ object Chats {
                                         "Try to sleep early tonight.", "今天晚上早點睡喔。"),
                                     Reply("No, I didn't.", "沒有。", R.drawable.img_bed, listOf("no", "not", "early"),
                                         "Good! Let's stretch and wake up.", "很好！我們伸個懶腰醒一醒。"),
-                                ),
+                                ), starter = "I went to bed",
                             )),
                         Reply("I'm a bit sad.", "我有點難過。", R.drawable.img_sad, listOf("sad", "unhappy", "angry"),
                             "Oh, here's a big hug for you.", "喔，給你一個大大的抱抱。",
@@ -109,9 +128,9 @@ object Chats {
                                         "Playing is a great idea!", "玩遊戲是個好主意！"),
                                     Reply("A story.", "聽故事。", R.drawable.img_book, listOf("story", "book"),
                                         "Let's read a story soon.", "我們等一下來看故事。"),
-                                ),
+                                ), starter = "I like",
                             )),
-                    ),
+                    ), starter = "I am",
                 ),
                 Exchange(
                     "What did you have for breakfast?", "你早餐吃了什麼？",
@@ -129,7 +148,7 @@ object Chats {
                         Reply("I had noodles.", "我吃了麵。", R.drawable.img_basket,
                             listOf("noodle", "noodles", "rice", "porridge", "congee", "dumpling"),
                             "That sounds warm and tasty!", "聽起來熱呼呼又好吃！"),
-                    ),
+                    ), starter = "I had",
                 ),
                 Exchange(
                     "What do you want to do now?", "你現在想做什麼？",
@@ -141,7 +160,7 @@ object Chats {
                             listOf("read", "book", "story"), "I love books too.", "我也很喜歡看書。"),
                         Reply("I want to draw.", "我想畫畫。", R.drawable.img_rainbow,
                             listOf("draw", "drawing", "paint"), "Draw me a rainbow, please!", "請幫我畫一道彩虹！"),
-                    ),
+                    ), starter = "I want to",
                 ),
             ),
         ),
@@ -164,7 +183,7 @@ object Chats {
                             "Green, like a jumping frog!", "綠色，像跳跳的青蛙！"),
                         Reply("I like purple.", "我喜歡紫色。", R.drawable.img_heart, listOf("purple"),
                             "Purple is so pretty!", "紫色好漂亮！"),
-                    ),
+                    ), starter = "I like",
                 ),
                 Exchange(
                     "Which animal do you like best?", "你最喜歡哪一種動物？",
@@ -184,7 +203,7 @@ object Chats {
                             "Roar! Dinosaurs were very big.", "吼！恐龍好大好大。"),
                         Reply("I like fish.", "我喜歡魚。", R.drawable.img_fish, listOf("fish"),
                             "Fish can swim all day.", "魚可以游一整天。"),
-                    ),
+                    ), starter = "I like",
                 ),
                 Exchange(
                     "Do you want to see my favorite thing?", "想看我最喜歡的東西嗎？",
@@ -194,7 +213,7 @@ object Chats {
                             "It's a rainbow! So many colors.", "是彩虹！有好多顏色。"),
                         Reply("No, thank you.", "不用了，謝謝。", R.drawable.img_wave, listOf("no"),
                             "That's okay. Maybe next time!", "沒關係，下次再看！"),
-                    ),
+                    ), starter = "I want to",
                 ),
             ),
         ),
@@ -209,7 +228,7 @@ object Chats {
                             listOf("yes", "sleepy", "tired"), "Let's get ready for bed.", "我們準備睡覺吧。"),
                         Reply("No, not yet!", "還沒有啦！", R.drawable.img_star, listOf("no", "not"),
                             "Okay, just a little longer.", "好吧，再一下下就好。"),
-                    ),
+                    ), starter = "I am",
                 ),
                 Exchange(
                     "What do you do before bed?", "睡覺前你會做什麼？",
@@ -223,7 +242,7 @@ object Chats {
                             "Your bear is a lucky bear!", "你的小熊真幸福！"),
                         Reply("I brush my teeth.", "我會刷牙。", R.drawable.img_happy, listOf("brush", "teeth"),
                             "Sparkly clean teeth! Well done.", "牙齒亮晶晶，好棒！"),
-                    ),
+                    ), starter = "Before bed, I",
                 ),
                 Exchange(
                     "Time to say good night!", "該說晚安囉！",
@@ -233,7 +252,7 @@ object Chats {
                             "Good night. Sweet dreams!", "晚安，祝你有個好夢！"),
                         Reply("See you tomorrow!", "明天見！", R.drawable.img_wave, listOf("tomorrow", "see you"),
                             "See you tomorrow, my friend!", "明天見，我的好朋友！"),
-                    ),
+                    ), starter = "Good night,",
                 ),
             ),
         ),

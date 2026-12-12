@@ -27,6 +27,9 @@ abstract class ListeningStep(screen: BaseActivity, private val listener: Listene
     /** Lets a step react before she has finished, when the answer is already clear. */
     protected open fun isEnough(guesses: List<String>) = false
 
+    /** How long she may pause between words before her turn is over. */
+    protected open val patience = 1500L
+
     /** What to show when the microphone cannot be used. */
     protected open val withoutMicrophone = "Say it out loud, then tap ✓"
 
@@ -56,6 +59,8 @@ abstract class ListeningStep(screen: BaseActivity, private val listener: Listene
     private fun openMicrophone() {
         open = true
         listener.listen(object : Listener.Callback {
+            override val patience get() = this@ListeningStep.patience
+
             override fun onReady() {
                 mic.listening = true
                 status.text = "Your turn! Talk to me."
